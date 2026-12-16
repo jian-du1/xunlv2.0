@@ -609,3 +609,12 @@ body { margin: 0; background-color: var(--background); background-image: radial-
 .pscroll, .hs, .catbar, .sheet, textarea { touch-action: pan-y; }
 .hs, .catbar { touch-action: pan-x; }
 .pager { touch-action: pan-y; }
+
+/* 玻璃层就绪前先用磨砂 CSS 兜底，避免瞬间露出旧样式 */
+[data-glass-host]:not([data-glass-ready]) {
+  background: rgba(18,26,38,.30) !important;
+  border-color: rgba(255,255,255,.20) !important;
+  box-shadow: 0 10px 28px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.12) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(170%) !important;
+  backdrop-filter: blur(18px) saturate(170%) !important;
+}

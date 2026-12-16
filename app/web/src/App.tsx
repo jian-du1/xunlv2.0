@@ -137,6 +137,7 @@ function CatSheet({ filter, setFilter, onClose, onApply }: {
   return (
     <div className="panel on" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
       <div data-glass-host className="sheet"><GlassLayer swell={false} pull={false} />
+        <GlassCtx.Provider value={false}>
         <h2>分类浏览</h2>
         <div className="hint">多选叠加，例如「DSD + 华语 + 演唱会」。选完点应用。</div>
         <div className="catgrid">
@@ -163,6 +164,7 @@ function CatSheet({ filter, setFilter, onClose, onApply }: {
           <GlassBtn className="btn" onClick={reset}>重置</GlassBtn>
           <GlassBtn className="btn" onClick={onClose}>关闭</GlassBtn>
         </div>
+        </GlassCtx.Provider>
       </div>
     </div>
   )
@@ -391,7 +393,7 @@ function ThemeSettings({ theme, setTheme, bg, setBg }: {
 }
 
 function UpdateSettings() {
-  const v = (window as any).Zhao?.version ? '2.1.2' : '2.1.2'
+  const v = (window as any).Zhao?.version ? '2.1.3' : '2.1.3'
   return (
     <>
       <div data-glass-host className="st-group"><GlassLayer swell={false} pull={false} />
@@ -413,7 +415,7 @@ function AboutSettings() {
     <>
       <div data-glass-host className="st-group"><GlassLayer swell={false} pull={false} />
         <div className="st-row static"><span className="st-main"><b>应用名称</b></span><span className="st-val">寻律 XunLv 2.0</span></div>
-        <div className="st-row static"><span className="st-main"><b>版本</b></span><span className="st-val">2.1.2</span></div>
+        <div className="st-row static"><span className="st-main"><b>版本</b></span><span className="st-val">2.1.3</span></div>
         <a className="st-row" href="https://github.com/jian-du1/xunlv2.0"><span className="st-main"><b>GitHub 主页</b><em>jian-du1/xunlv2.0</em></span><span className="st-chev">›</span></a>
         <a className="st-row" href="https://github.com/jian-du1/xunlv2.0/releases"><span className="st-main"><b>更新日志</b><em>GitHub Releases</em></span><span className="st-chev">›</span></a>
       </div>
@@ -740,7 +742,9 @@ export default function App() {
             </div>
             <div id="aiList" style={{ marginTop: 14 }}>
               {aiRes.length === 0 && aiStat && <div className="hint">还没结果</div>}
-              {aiRes.map((it, idx) => <ResultCard key={it.t + ':' + it.i + ':' + idx} it={it} why={aiWhy[it.i]} />)}
+              <GlassCtx.Provider value={false}>
+                {aiRes.map((it, idx) => <ResultCard key={it.t + ':' + it.i + ':' + idx} it={it} why={aiWhy[it.i]} />)}
+              </GlassCtx.Provider>
             </div>
           </div>
         </section>

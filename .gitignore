@@ -1,0 +1,22 @@
+# 依赖与构建产物
+node_modules/
+app/web/node_modules/
+app/assets/
+app/build/
+app/web/public/data.js
+app/web/dist/
+__pycache__/
+*.pyc
+
+# 凭据 / 数据（不提交）
+session.json
+tools/session.json
+tools/music.db
+tools/cache/
+tools/data/
+tools/exclude.json
+*.p12
+*.keystore
+*.apk
+*.db
+*.log

@@ -11,7 +11,7 @@ JDK = os.environ.get('JAVA_DIR', '')
 B = os.path.join(HERE, 'build')
 PKG = 'app.dsh.xunlv'
 LABEL = '寻律 2.0'
-VCODE, VNAME = 57, '2.1.4'
+VCODE, VNAME = 58, '2.2.0'
 MIN_SDK, TARGET_SDK = 24, 30
 
 
@@ -71,6 +71,13 @@ def make_icon():
 
 def main():
     os.makedirs(B, exist_ok=True)
+    # 先重建前端与索引，保证打进 APK 的 assets 永远是最新
+    web = os.path.join(HERE, 'web')
+    if os.path.isdir(web):
+        data = os.path.join(web, 'public', 'data.json')
+        if not os.path.exists(data):
+            run([sys.executable, os.path.join(HERE, 'build_index.py')])
+        run(['pnpm', 'build'], cwd=web)
     print('1/5 manifest', manifest(os.path.join(B, 'AndroidManifest.xml')))
     sys.path.insert(0, HERE)
     import arsc
@@ -81,10 +88,7 @@ def main():
 
     cls = os.path.join(B, 'classes')
     shutil.rmtree(cls, ignore_errors=True)
-    src = [os.path.join(HERE, 'src', 'app', 'dsh', 'xunlv', 'MainActivity.java'),
-           os.path.join(HERE, 'src', 'app', 'dsh', 'xunlv', 'LoginActivity.java'),
-           os.path.join(HERE, 'src', 'app', 'dsh', 'xunlv', 'LibStore.java'),
-           os.path.join(HERE, 'src', 'android', 'webkit', 'JavascriptInterface.java')]
+    src = [p for p in glob.glob(os.path.join(HERE, 'src', '**', '*.java'), recursive=True)]
     run([os.path.join(JDK, 'javac') if JDK else 'javac', '--release', '8', '-cp', os.path.join(SDK, 'android.jar'),
          '-d', cls] + src)
     stub = os.path.join(cls, 'android', 'webkit', 'JavascriptInterface.class')
@@ -138,6 +142,13 @@ def main():
     p = run([os.path.join(JDK, 'java') if JDK else 'java', '-cp', signcls + ':' + os.path.join(SDK, 'apksig.jar'),
              'Sign', aligned, out, ks, 'zhaoyin', 'zhaoyin123'])
     print('4/5 sign', p.strip()[:200])
+    sdcard = '/sdcard/Download/DSH-Go'
+    if os.path.isdir(sdcard):
+        try:
+            shutil.copyfile(out, os.path.join(sdcard, '寻律-%s-test.apk' % VNAME))
+            print('   copied to %s' % os.path.join(sdcard, '寻律-%s-test.apk' % VNAME))
+        except Exception as e:
+            print('   copy apk failed:', e)
     print('5/5 完成: %s  %.2f MB' % (out, os.path.getsize(out) / 1048576))
 
 

@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react'
-import { GlassLayer, GlassTabs } from './components/liquid-glass'
+import { GlassLayer } from './components/liquid-glass'
 import * as X from './lib/xunlv'
 
 const Z = () => (window as any).Zhao
@@ -393,7 +393,7 @@ function ThemeSettings({ theme, setTheme, bg, setBg }: {
 }
 
 function UpdateSettings() {
-  const v = (window as any).Zhao?.version ? '2.1.3' : '2.1.3'
+  const v = (window as any).Zhao?.version ? '2.1.4' : '2.1.4'
   return (
     <>
       <div data-glass-host className="st-group"><GlassLayer swell={false} pull={false} />
@@ -415,7 +415,7 @@ function AboutSettings() {
     <>
       <div data-glass-host className="st-group"><GlassLayer swell={false} pull={false} />
         <div className="st-row static"><span className="st-main"><b>应用名称</b></span><span className="st-val">寻律 XunLv 2.0</span></div>
-        <div className="st-row static"><span className="st-main"><b>版本</b></span><span className="st-val">2.1.3</span></div>
+        <div className="st-row static"><span className="st-main"><b>版本</b></span><span className="st-val">2.1.4</span></div>
         <a className="st-row" href="https://github.com/jian-du1/xunlv2.0"><span className="st-main"><b>GitHub 主页</b><em>jian-du1/xunlv2.0</em></span><span className="st-chev">›</span></a>
         <a className="st-row" href="https://github.com/jian-du1/xunlv2.0/releases"><span className="st-main"><b>更新日志</b><em>GitHub Releases</em></span><span className="st-chev">›</span></a>
       </div>
@@ -751,7 +751,14 @@ export default function App() {
       </div>
 
       <div id="tabbar">
-        <GlassTabs aria-label="主导航" options={PAGES.map(p => ({ value: p, label: TAB_LABEL[p] }))} value={page} onValueChange={(v: any) => go(v)} size="lg" />
+        <GlassCtx.Provider value={false}>
+          <div data-glass-host className="tabpill">
+            <GlassLayer swell={false} pull={false} />
+            {PAGES.map(p => (
+              <button key={p} className={'tabbtn' + (page === p ? ' on' : '')} onClick={() => go(p)}>{TAB_LABEL[p]}</button>
+            ))}
+          </div>
+        </GlassCtx.Provider>
       </div>
 
       {catOpen && <CatSheet filter={filter} setFilter={setFilter} onClose={() => setCatOpen(false)} onApply={applyCat} />}

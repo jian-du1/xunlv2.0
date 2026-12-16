@@ -618,3 +618,13 @@ body { margin: 0; background-color: var(--background); background-image: radial-
   -webkit-backdrop-filter: blur(18px) saturate(170%) !important;
   backdrop-filter: blur(18px) saturate(170%) !important;
 }
+
+/* 底部三按钮平均分布 */
+.tabpill { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; border-radius: 999px;
+  background: rgba(16,22,30,.34); border: 1px solid rgba(255,255,255,.14);
+  box-shadow: 0 10px 28px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.12); }
+.tabbtn { width: 100%; min-width: 0; text-align: center; padding: 10px 0; border: 0; border-radius: 999px;
+  background: transparent; color: rgba(255,255,255,.72); font-size: 14px; font-weight: 500; font-family: inherit;
+  transition: background .18s ease, color .18s ease; -webkit-tap-highlight-color: transparent; cursor: pointer; }
+.tabbtn.on { background: rgba(255,255,255,.18); color: #fff; font-weight: 650;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.25), 0 4px 12px rgba(0,0,0,.28); }

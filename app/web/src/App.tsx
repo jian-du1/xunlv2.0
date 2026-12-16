@@ -1,8 +1,27 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { GlassTabs } from './components/liquid-glass'
+import { GlassLayer, GlassTabs } from './components/liquid-glass'
 import * as X from './lib/xunlv'
 
 const Z = () => (window as any).Zhao
+
+function GlassHost({ className = '', children, ...rest }: any) {
+  return (
+    <div data-glass-host className={className} {...rest}>
+      <GlassLayer swell={false} pull={false} />
+      {children}
+    </div>
+  )
+}
+function GlassBtn({ className = '', children, ...rest }: any) {
+  if (className.indexOf('st-row') >= 0) return <button className={className} {...rest}>{children}</button>
+  return (
+    <button data-glass-host className={className} {...rest}>
+      <GlassLayer pull={false} />
+      {children}
+    </button>
+  )
+}
+
 type PageKey = 'settings' | 'home' | 'ai'
 const PAGES: PageKey[] = ['settings', 'home', 'ai']
 const TAB_LABEL: Record<PageKey, string> = { settings: '设置', home: '首页', ai: 'AI' }
@@ -38,7 +57,7 @@ function DirSub({ idx }: { idx: number }) {
         <div className="row" key={i}>
           <b>{X.S.files[i][0]}</b>
           <em>{(X.S.files[i][3] || '').toUpperCase()} {X.fmt(X.S.files[i][2])}</em>
-          <button className="btn pri" onClick={e => { e.stopPropagation(); X.downloadFile(i) }}>下载</button>
+          <GlassBtn className="btn pri" onClick={e => { e.stopPropagation(); X.downloadFile(i) }}>下载</GlassBtn>
         </div>
       ))}
     </div>
@@ -54,12 +73,12 @@ function ResultCard({ it, why }: { it: X.Item; why?: string }) {
     const dur = k[3] ? ` · ${Math.floor(k[3] / 60)}:${('0' + (k[3] % 60)).slice(-2)}` : ''
     const txt = k[0] + ' ｜ 第 ' + k[2] + ' 轨 ｜ ' + (iso ? iso[0] : '')
     return (
-      <div className={'item' + (open ? ' open' : '')} onClick={() => setOpen(v => !v)}>
+      <div data-glass-host className={'item' + (open ? ' open' : '')} onClick={() => setOpen(v => !v)}><GlassLayer swell={false} pull={false} />
         <div className="name">{k[0]}</div>
         <div className="meta"><span className="tag dir">第 {k[2]} 轨{dur}</span><span>在整轨镜像里</span></div>
         <div className="acts">
-          <button className="btn pri" onClick={e => { e.stopPropagation(); X.downloadFile(k[1]) }}>下载整轨</button>
-          <button className="btn" onClick={e => { e.stopPropagation(); copyText(txt, '已复制') }}>复制曲目信息</button>
+          <GlassBtn className="btn pri" onClick={e => { e.stopPropagation(); X.downloadFile(k[1]) }}>下载整轨</GlassBtn>
+          <GlassBtn className="btn" onClick={e => { e.stopPropagation(); copyText(txt, '已复制') }}>复制曲目信息</GlassBtn>
         </div>
         <div className="folder">{iso ? iso[0] : ''}<br />{iso ? X.dirPath(iso[1]) : ''}</div>
       </div>
@@ -69,7 +88,7 @@ function ResultCard({ it, why }: { it: X.Item; why?: string }) {
     const f = X.S.files[it.i]
     const isIso = (f[3] || '') === 'iso'
     return (
-      <div className={'item' + (open ? ' open' : '')} onClick={() => setOpen(v => !v)}>
+      <div data-glass-host className={'item' + (open ? ' open' : '')} onClick={() => setOpen(v => !v)}><GlassLayer swell={false} pull={false} />
         <div className="name">{f[0]}</div>
         <div className="meta">
           <span className="tag">{(f[3] || '?').toUpperCase()}</span>
@@ -78,7 +97,7 @@ function ResultCard({ it, why }: { it: X.Item; why?: string }) {
         </div>
         {why !== undefined && <div className="aiwhy">🤖 {why}</div>}
         <div className="acts">
-          <button className="btn pri" onClick={e => { e.stopPropagation(); X.downloadFile(it.i) }}>下载</button>
+          <GlassBtn className="btn pri" onClick={e => { e.stopPropagation(); X.downloadFile(it.i) }}>下载</GlassBtn>
         </div>
         <div className="folder">{X.dirPath(f[1])}</div>
       </div>
@@ -86,11 +105,11 @@ function ResultCard({ it, why }: { it: X.Item; why?: string }) {
   }
   const d = X.S.dirs[it.i]
   return (
-    <div className={'item' + (open ? ' open' : '')} onClick={() => setOpen(v => !v)}>
+    <div data-glass-host className={'item' + (open ? ' open' : '')} onClick={() => setOpen(v => !v)}><GlassLayer swell={false} pull={false} />
       <div className="name">{d[0]}</div>
       <div className="meta"><span className="tag dir">专辑/目录</span><span>{X.S.dirCount[it.i]} 个文件</span></div>
       <div className="acts">
-        <button className="btn pri" onClick={e => { e.stopPropagation(); setDirOpen(v => !v); setOpen(true) }}>看曲目</button>
+        <GlassBtn className="btn pri" onClick={e => { e.stopPropagation(); setDirOpen(v => !v); setOpen(true) }}>看曲目</GlassBtn>
       </div>
       <div className="folder">{X.dirPath(it.i)}</div>
       {dirOpen && <DirSub idx={it.i} />}
@@ -115,7 +134,7 @@ function CatSheet({ filter, setFilter, onClose, onApply }: {
   const counts = X.S.catCount
   return (
     <div className="panel on" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
-      <div className="sheet">
+      <div data-glass-host className="sheet"><GlassLayer swell={false} pull={false} />
         <h2>分类浏览</h2>
         <div className="hint">多选叠加，例如「DSD + 华语 + 演唱会」。选完点应用。</div>
         <div className="catgrid">
@@ -128,9 +147,9 @@ function CatSheet({ filter, setFilter, onClose, onApply }: {
                   if (!n) return null
                   const on = !!filter[k][String(v)]
                   return (
-                    <button key={v} className={'chip' + (on ? ' on' : '')} onClick={() => toggle(k, v)}>
+                    <GlassBtn key={v} className={'chip' + (on ? ' on' : '')} onClick={() => toggle(k, v)}>
                       {X.CAT[k][v] || v} {n}
-                    </button>
+                    </GlassBtn>
                   )
                 })}
               </div>
@@ -138,9 +157,9 @@ function CatSheet({ filter, setFilter, onClose, onApply }: {
           ))}
         </div>
         <div className="row2">
-          <button className="btn pri" style={{ flex: 2 }} onClick={onApply}>应用</button>
-          <button className="btn" onClick={reset}>重置</button>
-          <button className="btn" onClick={onClose}>关闭</button>
+          <GlassBtn className="btn pri" style={{ flex: 2 }} onClick={onApply}>应用</GlassBtn>
+          <GlassBtn className="btn" onClick={reset}>重置</GlassBtn>
+          <GlassBtn className="btn" onClick={onClose}>关闭</GlassBtn>
         </div>
       </div>
     </div>
@@ -159,20 +178,20 @@ function SettingsHome({ onOpen }: { onOpen: (k: StKey) => void }) {
     { k: 'about', ico: 'ℹ', t: '关于', s: '寻律 XunLv' },
   ]
   const row = (r: { k: StKey; ico: string; t: string; s: string; v?: string }) => (
-    <button key={r.k} className="st-row" onClick={() => onOpen(r.k)}>
+    <GlassBtn key={r.k} className="st-row" onClick={() => onOpen(r.k)}>
       <span className="st-ico">{r.ico}</span>
       <span className="st-main"><b>{r.t}</b><em>{r.s}</em></span>
       {r.v && <span className="st-val">{r.v}</span>}
       <span className="st-chev">›</span>
-    </button>
+    </GlassBtn>
   )
   return (
     <>
-      <div className="st-group">
+      <div data-glass-host className="st-group"><GlassLayer swell={false} pull={false} />
         <div className="st-row static"><span className="st-main"><b>寻律 XunLv 2.0</b><em>React + WebGL2 液态玻璃</em></span></div>
       </div>
-      <div className="st-group">{rows.map(row)}</div>
-      <div className="st-group">{rows2.map(row)}</div>
+      <div data-glass-host className="st-group"><GlassLayer swell={false} pull={false} />{rows.map(row)}</div>
+      <div data-glass-host className="st-group"><GlassLayer swell={false} pull={false} />{rows2.map(row)}</div>
       <div className="hint" style={{ textAlign: 'center', marginTop: 20 }}>寻律 XunLv · 2.0</div>
     </>
   )
@@ -234,27 +253,27 @@ function SrcSettings({ tick, onLibChanged }: { tick: number; onLibChanged: () =>
   return (
     <>
       <h2>音源库</h2>
-      <div className="gl" style={{ marginBottom: 7 }}>
+      <div data-glass-host className="gl" style={{ marginBottom: 7 }}><GlassLayer swell={false} pull={false} />
         <div className="cv" style={{ width: 38, height: 38, fontSize: 11, background: 'linear-gradient(135deg,#1f4c7a,#173253)' }}>内置</div>
         <div><b>发烧音源分享</b><em>{(X.S.current.id === 'builtin' ? X.S.files.length : (window as any).__XLV__?.data?.f?.length || 0)} 首 · 内置</em></div>
-        <button className="btn" style={{ marginLeft: 'auto', padding: '6px 9px', fontSize: 11.5 }} onClick={() => switchLib('builtin')}>切换</button>
+        <GlassBtn className="btn" style={{ marginLeft: 'auto', padding: '6px 9px', fontSize: 11.5 }} onClick={() => switchLib('builtin')}>切换</GlassBtn>
       </div>
       {libs.map(L => (
-        <div className="gl" style={{ marginBottom: 7 }} key={L.id}>
+        <div data-glass-host className="gl" style={{ marginBottom: 7 }} key={L.id}><GlassLayer swell={false} pull={false} />
           <div className="cv" style={{ width: 38, height: 38, fontSize: 11, ...coverStyle(L.name || '') }}>{(L.name || '库').slice(0, 2)}</div>
           <div><b>{L.name || L.id}</b><em>{(L.files || 0).toLocaleString()} 首 · {new Date(L.ts || 0).toLocaleDateString()}</em></div>
-          <button className="btn pri" style={{ marginLeft: 'auto', padding: '6px 9px', fontSize: 11.5 }} onClick={() => switchLib(L.id, L.name)}>切换</button>
-          <button className="btn" style={{ padding: '6px 8px', fontSize: 11.5 }} onClick={() => delLib(L.id)}>删</button>
+          <GlassBtn className="btn pri" style={{ marginLeft: 'auto', padding: '6px 9px', fontSize: 11.5 }} onClick={() => switchLib(L.id, L.name)}>切换</GlassBtn>
+          <GlassBtn className="btn" style={{ padding: '6px 8px', fontSize: 11.5 }} onClick={() => delLib(L.id)}>删</GlassBtn>
         </div>
       ))}
       {libs.length === 0 && <div className="hint">还没有添加其他库。点下面添加 139 分享链接。</div>}
-      <div className="row2"><button className="btn pri" onClick={() => setAddOpen(v => !v)}>+ 添加 139 分享</button></div>
+      <div className="row2"><GlassBtn className="btn pri" onClick={() => setAddOpen(v => !v)}>+ 添加 139 分享</GlassBtn></div>
       {addOpen && (
         <div style={{ marginTop: 10 }}>
           <input className="inp" placeholder="粘贴分享链接，或只填 linkID" value={link} onChange={e => setLink(e.target.value)} />
           <input className="inp" placeholder="提取码（没有就留空）" value={pwd} onChange={e => setPwd(e.target.value)} />
           <input className="inp" placeholder="名称（可选，例如 某某的 SACD 库）" value={name} onChange={e => setName(e.target.value)} />
-          <div className="row2"><button className="btn pri" disabled={busy} onClick={crawl}>{busy ? '爬取中…' : '开始爬取'}</button><button className="btn" onClick={() => { setAddOpen(false); setProg('') }}>取消</button></div>
+          <div className="row2"><GlassBtn className="btn pri" disabled={busy} onClick={crawl}>{busy ? '爬取中…' : '开始爬取'}</GlassBtn><GlassBtn className="btn" onClick={() => { setAddOpen(false); setProg('') }}>取消</GlassBtn></div>
           <div className="hint" style={{ marginTop: 8 }}>{prog}</div>
         </div>
       )}
@@ -265,9 +284,9 @@ function SrcSettings({ tick, onLibChanged }: { tick: number; onLibChanged: () =>
         ② 手动：在电脑浏览器登录 yun.139.com，复制请求头里的 Authorization 整行，粘到下面保存。<br />
         凭证只存在本机，不会上传。</div>
       <textarea id="auth" placeholder="Authorization: 粘贴到这里" value={auth} onChange={e => setAuth(e.target.value)} />
-      <div className="row2"><button className="btn pri" onClick={() => { const v = auth.trim().replace(/\r/g, ''); localStorage.setItem('zy_auth', v); setAuth(v); X.toast('已保存') }}>保存</button><button className="btn" onClick={() => { localStorage.removeItem('zy_auth'); setAuth(''); X.toast('已清除') }}>清除</button></div>
-      <div className="row2"><button className="btn pri" onClick={() => Z()?.openLogin?.()}>网页登录（自动抓取）</button><button className="btn" onClick={() => copyText(auth, '凭证已复制')}>复制凭证</button></div>
-      <div className="row2"><button className="btn" onClick={() => { try { setDiag(Z()?.diag ? Z().diag() : '无 bridge') } catch (e: any) { setDiag('错误 ' + e.message) } }}>诊断</button><button className="btn" onClick={() => { setAuth(X.authText()); X.toast('已刷新登录状态') }}>刷新状态</button></div>
+      <div className="row2"><GlassBtn className="btn pri" onClick={() => { const v = auth.trim().replace(/\r/g, ''); localStorage.setItem('zy_auth', v); setAuth(v); X.toast('已保存') }}>保存</GlassBtn><GlassBtn className="btn" onClick={() => { localStorage.removeItem('zy_auth'); setAuth(''); X.toast('已清除') }}>清除</GlassBtn></div>
+      <div className="row2"><GlassBtn className="btn pri" onClick={() => Z()?.openLogin?.()}>网页登录（自动抓取）</GlassBtn><GlassBtn className="btn" onClick={() => copyText(auth, '凭证已复制')}>复制凭证</GlassBtn></div>
+      <div className="row2"><GlassBtn className="btn" onClick={() => { try { setDiag(Z()?.diag ? Z().diag() : '无 bridge') } catch (e: any) { setDiag('错误 ' + e.message) } }}>诊断</GlassBtn><GlassBtn className="btn" onClick={() => { setAuth(X.authText()); X.toast('已刷新登录状态') }}>刷新状态</GlassBtn></div>
       <div id="diag" style={{ fontSize: 11, color: '#7d8794', marginTop: 8, wordBreak: 'break-all' }}>{diag}</div>
       <div className="hint" style={{ marginTop: 6 }}>当前状态：{X.authText().length > 6 ? '已登录' : '未登录'}</div>
     </>
@@ -287,8 +306,8 @@ function AiSettings() {
       <input className="inp" placeholder="API Key（sk-... 或 sk-ant-...）" value={key} onChange={e => setKey(e.target.value)} />
       <input className="inp" placeholder="模型名，如 deepseek-chat" value={model} onChange={e => setModel(e.target.value)} />
       <div className="row2">
-        <button className="btn pri" onClick={() => { localStorage.setItem('zy_ai_url', url.trim()); localStorage.setItem('zy_ai_key', key.trim()); localStorage.setItem('zy_ai_model', model.trim()); X.toast('AI 设置已保存') }}>保存 AI 设置</button>
-        <button className="btn" onClick={() => { localStorage.removeItem('zy_ai_url'); localStorage.removeItem('zy_ai_key'); localStorage.removeItem('zy_ai_model'); const c = X.aiCfg(); setUrl(c.url); setKey(''); setModel(c.model); X.toast('已清除 AI 设置') }}>清除</button>
+        <GlassBtn className="btn pri" onClick={() => { localStorage.setItem('zy_ai_url', url.trim()); localStorage.setItem('zy_ai_key', key.trim()); localStorage.setItem('zy_ai_model', model.trim()); X.toast('AI 设置已保存') }}>保存 AI 设置</GlassBtn>
+        <GlassBtn className="btn" onClick={() => { localStorage.removeItem('zy_ai_url'); localStorage.removeItem('zy_ai_key'); localStorage.removeItem('zy_ai_model'); const c = X.aiCfg(); setUrl(c.url); setKey(''); setModel(c.model); X.toast('已清除 AI 设置') }}>清除</GlassBtn>
       </div>
     </>
   )
@@ -352,16 +371,16 @@ function ThemeSettings({ theme, setTheme, bg, setBg }: {
       {field('acc', '主色调')}{field('bg', '页面背景')}{field('card', '卡片背景')}{field('fg', '文字颜色')}
       <div className="catrow" style={{ margin: '10px 0 2px' }}>
         {[['blue', '经典蓝'], ['gold', '暖金'], ['green', '墨绿'], ['purple', '紫夜'], ['red', '朱砂'], ['teal', '青瓷']].map(([k, n]) => (
-          <button key={k} className="chip" onClick={() => applyPreset(k)}>{n}</button>
+          <GlassBtn key={k} className="chip" onClick={() => applyPreset(k)}>{n}</GlassBtn>
         ))}
       </div>
-      <div className="row2"><button className="btn pri" onClick={save}>保存配色</button><button className="btn" onClick={reset}>恢复默认</button></div>
+      <div className="row2"><GlassBtn className="btn pri" onClick={save}>保存配色</GlassBtn><GlassBtn className="btn" onClick={reset}>恢复默认</GlassBtn></div>
       <div className="sep" />
       <h2>背景图片</h2>
       <div className="hint">从相册选一张图作为页面背景，主题色会自动按图片色调调整；图片只存本机。</div>
       <div className="row2">
-        <button className="btn pri" onClick={pickBg}>选择图片</button>
-        <button className="btn" onClick={() => { Z()?.clearBg?.(); localStorage.removeItem('zy_bg'); setBg(''); X.toast('已清除背景') }}>清除背景</button>
+        <GlassBtn className="btn pri" onClick={pickBg}>选择图片</GlassBtn>
+        <GlassBtn className="btn" onClick={() => { Z()?.clearBg?.(); localStorage.removeItem('zy_bg'); setBg(''); X.toast('已清除背景') }}>清除背景</GlassBtn>
       </div>
       <input id="bgFile" type="file" accept="image/*" style={{ display: 'none' }} onChange={e => { const f = e.target.files && e.target.files[0]; onFile(f); e.currentTarget.value = '' }} />
       <div className="hint" style={{ marginTop: 6 }}>{bg ? '已设置背景图片' : '未设置背景图片'}</div>
@@ -370,10 +389,10 @@ function ThemeSettings({ theme, setTheme, bg, setBg }: {
 }
 
 function UpdateSettings() {
-  const v = (window as any).Zhao?.version ? '2.1.0' : '2.1.0'
+  const v = (window as any).Zhao?.version ? '2.1.1' : '2.1.1'
   return (
     <>
-      <div className="st-group">
+      <div data-glass-host className="st-group"><GlassLayer swell={false} pull={false} />
         <div className="st-row static"><span className="st-main"><b>当前版本</b></span><span className="st-val">{v}</span></div>
         <a className="st-row" href="https://github.com/jian-du1/xunlv2.0/releases/latest"><span className="st-main"><b>检查更新</b><em>打开 GitHub 最新发布页</em></span><span className="st-chev">›</span></a>
       </div>
@@ -390,13 +409,13 @@ function UpdateSettings() {
 function AboutSettings() {
   return (
     <>
-      <div className="st-group">
+      <div data-glass-host className="st-group"><GlassLayer swell={false} pull={false} />
         <div className="st-row static"><span className="st-main"><b>应用名称</b></span><span className="st-val">寻律 XunLv 2.0</span></div>
-        <div className="st-row static"><span className="st-main"><b>版本</b></span><span className="st-val">2.1.0</span></div>
+        <div className="st-row static"><span className="st-main"><b>版本</b></span><span className="st-val">2.1.1</span></div>
         <a className="st-row" href="https://github.com/jian-du1/xunlv2.0"><span className="st-main"><b>GitHub 主页</b><em>jian-du1/xunlv2.0</em></span><span className="st-chev">›</span></a>
         <a className="st-row" href="https://github.com/jian-du1/xunlv2.0/releases"><span className="st-main"><b>更新日志</b><em>GitHub Releases</em></span><span className="st-chev">›</span></a>
       </div>
-      <div className="st-group">
+      <div data-glass-host className="st-group"><GlassLayer swell={false} pull={false} />
         <div className="st-row static"><span className="st-main"><b>开源许可</b><em>MIT License · 图标基于 Phosphor Icons（MIT）</em></span></div>
         <div className="st-row static"><span className="st-main"><b>液态玻璃</b><em>Liquid Glass UI（MIT）· WebGL2 折射玻璃</em></span></div>
       </div>
@@ -597,7 +616,7 @@ export default function App() {
         {/* ---------- 设置 ---------- */}
         <section className="page" id="pageSettings">
           <div className="st-head">
-            {stPage !== 'home' && <button className="st-back" onClick={() => setStPage('home')}>‹</button>}
+            {stPage !== 'home' && <GlassBtn className="st-back" onClick={() => setStPage('home')}>‹</GlassBtn>}
             <div><h2>{ST_TITLES[stPage]}</h2><span>音源 · AI · 主题 · 更新 · 关于</span></div>
           </div>
           <div className="pscroll">
@@ -615,32 +634,35 @@ export default function App() {
           <header>
             <h1>寻律 <small>{count.toLocaleString()} 首 · {X.S.dirs.length.toLocaleString()} 专辑</small></h1>
             <div className="bar">
-              {view === 'list' && <button id="back" className="on" onClick={backHome}>‹</button>}
-              <input id="k" type="search" value={query} placeholder="歌名 / 歌手 / 专辑（可拼音）" autoComplete="off" enterKeyHint="search"
-                onChange={e => setQuery(e.target.value)}
-                onKeyDown={e => { if (e.key === 'Enter') { runSearch() } }} />
-              <button className="icobtn" onClick={() => go('settings')}>⚙</button>
+              {view === 'list' && <GlassBtn id="back" className="icobtn" onClick={backHome}>‹</GlassBtn>}
+              <div data-glass-host className="searchpill">
+                <GlassLayer swell={false} pull={false} blur={10} />
+                <input id="k" type="search" value={query} placeholder="歌名 / 歌手 / 专辑（可拼音）" autoComplete="off" enterKeyHint="search"
+                  onChange={e => setQuery(e.target.value)}
+                  onKeyDown={e => { if (e.key === 'Enter') { runSearch() } }} />
+              </div>
+              <GlassBtn className="icobtn" onClick={() => go('settings')}>⚙</GlassBtn>
             </div>
             <div className="stat">
               <span><i className={'dot ' + (session.length > 6 ? 'on' : 'off')} /><span>{session.length > 6 ? '已登录，可直接下载' : '未登录（下载前需填凭证）'}</span></span>
               <span>点结果可看路径</span>
             </div>
             <div className="catbar">
-              <button className={'chip' + (X.catActive(filter) ? ' act' : '')} onClick={() => setCatOpen(true)}>☰ 分类</button>
+              <GlassBtn className={'chip' + (X.catActive(filter) ? ' act' : '')} onClick={() => setCatOpen(true)}>☰ 分类</GlassBtn>
               <span className="catnow">{catNames}</span>
-              {X.catActive(filter) && <button className="chip" onClick={clearCat}>清除</button>}
-              <button className="chip" onClick={() => go('ai')}>✨ AI 推荐</button>
+              {X.catActive(filter) && <GlassBtn className="chip" onClick={clearCat}>清除</GlassBtn>}
+              <GlassBtn className="chip" onClick={() => go('ai')}>✨ AI 推荐</GlassBtn>
             </div>
           </header>
           <main className="pscroll home-main">
             {view === 'home' ? (
               <>
                 <div className="sec">每日推荐<span>每天换一批 · DSD 专辑</span>
-                  <button className="btn" style={{ marginLeft: 'auto', padding: '3px 9px', fontSize: 11.5 }} onClick={() => { X.bumpDaily(); setTick(t => t + 1) }}>↻ 换一批</button>
+                  <GlassBtn className="btn" style={{ marginLeft: 'auto', padding: '3px 9px', fontSize: 11.5 }} onClick={() => { X.bumpDaily(); setTick(t => t + 1) }}>↻ 换一批</GlassBtn>
                 </div>
                 <div className="hs">
                   {home.day.map(i => (
-                    <div className="card" key={i} onClick={() => openIds(X.albumOf(i), [i])}>
+                    <div data-glass-host className="card" key={i} onClick={() => openIds(X.albumOf(i), [i])}><GlassLayer swell={false} pull={false} />
                       <div className="cv" style={coverStyle(X.coverText(i))}>{X.coverText(i)}</div>
                       <b>{X.albumOf(i)}</b>
                       <em>{X.fmt(X.S.files[i][2])} · {(X.S.files[i][3] || '').toUpperCase()}</em>
@@ -650,7 +672,7 @@ export default function App() {
                 <div className="sec">精选歌单<span>按类型聚合</span></div>
                 <div className="grid2">
                   {home.playlists.map((p: any) => (
-                    <div className="gl" key={p.pi} onClick={() => openIds(p.t, p.arr.slice(0, 300))}>
+                    <div data-glass-host className="gl" key={p.pi} onClick={() => openIds(p.t, p.arr.slice(0, 300))}><GlassLayer swell={false} pull={false} />
                       <div className="cv" style={coverStyle(X.coverText(p.seed))}>{X.coverText(p.seed)}</div>
                       <div><b>{p.t}</b><em>{p.s} · {p.arr.length} 项</em></div>
                     </div>
@@ -678,13 +700,13 @@ export default function App() {
             </div>
             <textarea id="aiq" value={aiq} onChange={e => setAiq(e.target.value)} placeholder="例如：晚上想听点安静的，华语女声，最好人声发烧的" />
             <div className="ai-actions">
-              <button className="btn pri ai-go" disabled={aiBusy} onClick={() => runAI()}>✨ 开始推荐</button>
-              <button className="btn ai-rand" disabled={aiBusy} onClick={randomAI}>🎲 随机推荐</button>
+              <GlassBtn className="btn pri ai-go" disabled={aiBusy} onClick={() => runAI()}>✨ 开始推荐</GlassBtn>
+              <GlassBtn className="btn ai-rand" disabled={aiBusy} onClick={randomAI}>🎲 随机推荐</GlassBtn>
             </div>
             <div id="aiStat" className="hint" style={{ marginTop: 10, textAlign: 'center' }}>{aiStat}</div>
             <div className="sec" style={{ marginTop: 18 }}>试试这些<span>点一下填入输入框</span></div>
             <div className="catrow" style={{ margin: '0 0 6px' }}>
-              {QUICK_PROMPTS.map(q => <button key={q} className="chip" onClick={() => setAiq(q)}>{q}</button>)}
+              {QUICK_PROMPTS.map(q => <GlassBtn key={q} className="chip" onClick={() => setAiq(q)}>{q}</GlassBtn>)}
             </div>
             <div id="aiList" style={{ marginTop: 14 }}>
               {aiRes.length === 0 && aiStat && <div className="hint">还没结果</div>}

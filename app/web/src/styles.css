@@ -593,3 +593,13 @@ body { margin: 0; background-color: var(--background); background-image: radial-
 
 #tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: flex; justify-content: center; pointer-events: none; padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); }
 #tabbar > * { pointer-events: auto; width: min(100%, 360px); }
+
+/* Liquid Glass: 搜索框宿主 */
+.searchpill { flex: 1; min-width: 0; display: flex; align-items: center; border-radius: 999px;
+  background: rgba(16,22,30,.34); border: 1px solid rgba(255,255,255,.14);
+  box-shadow: 0 8px 22px rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.08); }
+.searchpill input[type=search] { flex: 1; min-width: 0; -webkit-appearance: none; appearance: none;
+  background: transparent !important; border: 0 !important; box-shadow: none !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  padding: 11px 18px !important; font-size: 14.5px !important; color: var(--foreground) !important; outline: none; border-radius: 999px !important; }
+.searchpill input::placeholder { color: var(--muted-foreground); }

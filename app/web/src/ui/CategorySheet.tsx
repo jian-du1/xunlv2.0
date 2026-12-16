@@ -21,7 +21,7 @@ export function CategorySheet({ index, filter, onChange, onApply, onClose }: {
 
   return (
     <div className="xlv-sheetwrap" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
-      <GlassDiv className="xlv-sheet" glass={{ tint: 0.28, blur: 14 }}>
+      <GlassDiv real className="xlv-sheet" glass={{ tint: 0.28, blur: 14 }}>
           <div className="xlv-sheettitle">分类浏览</div>
           <div className="xlv-hint">多选叠加，例如「DSD + 华语 + 演唱会」。选完点应用。</div>
           <div className="xlv-catgrid">

@@ -66,8 +66,8 @@ export function AiScreen({ index, onDownload, notify }: {
           />
         </GlassDiv>
         <div className="xlv-row2">
-          <GlassButton className="xlv-btn primary wide" disabled={busy} onClick={() => run()}>✨ 开始推荐</GlassButton>
-          <GlassButton className="xlv-btn wide" disabled={busy} onClick={pickRandom}>🎲 随机推荐</GlassButton>
+          <GlassButton real className="xlv-btn primary wide" disabled={busy} onClick={() => run()}>✨ 开始推荐</GlassButton>
+          <GlassButton real className="xlv-btn wide" disabled={busy} onClick={pickRandom}>🎲 随机推荐</GlassButton>
         </div>
         {stat && <div className="xlv-aimsg">{stat}</div>}
         <div className="xlv-section">试试这些<span>点一下填入输入框</span></div>

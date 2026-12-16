@@ -10,12 +10,14 @@ type DivProps = {
   onClick?: (e: React.MouseEvent<HTMLDivElement>) => void
   children?: ReactNode
   glass?: Partial<GlassLayerProps>
+  /** true 才挂 WebGL 玻璃；false 用轻量 CSS 玻璃样式（默认，保性能）。 */
+  real?: boolean
   [key: string]: unknown
 }
 
-export function GlassDiv({ className = '', children, glass, ...rest }: DivProps) {
+export function GlassDiv({ className = '', children, glass, real = false, ...rest }: DivProps) {
   const flat = useContext(FlatGlass)
-  if (flat) return <div className={className} {...rest}>{children}</div>
+  if (flat || !real) return <div className={className} {...rest}>{children}</div>
   return (
     <div data-glass-host className={className} {...rest}>
       <GlassLayer swell={false} pull={false} {...(glass || {})} />
@@ -31,12 +33,13 @@ type BtnProps = {
   disabled?: boolean
   children?: ReactNode
   glass?: Partial<GlassLayerProps>
+  real?: boolean
   [key: string]: unknown
 }
 
-export function GlassButton({ className = '', children, glass, ...rest }: BtnProps) {
+export function GlassButton({ className = '', children, glass, real = false, ...rest }: BtnProps) {
   const flat = useContext(FlatGlass)
-  if (flat) return <button className={className} {...rest}>{children}</button>
+  if (flat || !real) return <button className={className} {...rest}>{children}</button>
   const tinted = /(^|\s)(primary|on|act)(\s|$)/.test(className) || className.includes('xlv-chip')
   return (
     <button data-glass-host className={className} {...rest}>

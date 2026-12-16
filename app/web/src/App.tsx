@@ -37,9 +37,9 @@ export default function App() {
   const [theme, setTheme] = useState<Theme>(() => loadTheme())
   const [wallpaper, setWallpaper] = useState('')
   const [dayCounter, setDayCounter] = useState(0)
-  const [dragX, setDragX] = useState(0)
-  const [dragging, setDragging] = useState(false)
-  const drag = useRef({ active: false, x: 0, y: 0, axis: '' as '' | 'x' | 'y', w: 1 })
+  const drag = useRef({ active: false, x: 0, y: 0, axis: '' as '' | 'x' | 'y', w: 1, last: 0 })
+  const pagerRef = useRef<HTMLDivElement>(null)
+  const rafRef = useRef(0)
   const backRef = useRef<() => void>(() => {})
   const stateRef = useRef({ tab, settingsView, sheetOpen, query, results, filter })
   stateRef.current = { tab, settingsView, sheetOpen, query, results, filter }
@@ -240,7 +240,24 @@ export default function App() {
       drag.current.active = false
       return
     }
-    drag.current = { active: true, x: e.touches[0].clientX, y: e.touches[0].clientY, axis: '', w: window.innerWidth || 360 }
+    drag.current = { active: true, x: e.touches[0].clientX, y: e.touches[0].clientY, axis: '', w: window.innerWidth || 360, last: 0 }
+  }
+  const paintPager = (dx: number) => {
+    const el = pagerRef.current
+    if (!el) return
+    el.style.transition = 'none'
+    el.style.transform = `translateX(calc(${-tabIndex * 100}vw + ${dx}px))`
+  }
+  const settlePager = (toIndex: number) => {
+    const el = pagerRef.current
+    if (!el) return
+    el.style.transition = ''
+    el.style.transform = `translateX(${-toIndex * 100}vw)`
+  }
+  const onDisposeDrag = () => {
+    if (rafRef.current) { cancelAnimationFrame(rafRef.current); rafRef.current = 0 }
+    drag.current.active = false
+    settlePager(tabIndex)
   }
   const onTouchMove = (e: React.TouchEvent) => {
     const d = drag.current
@@ -250,7 +267,6 @@ export default function App() {
     if (!d.axis) {
       if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy) * 1.1) {
         d.axis = 'x'
-        setDragging(true)
       } else if (Math.abs(dy) > 8) {
         d.axis = 'y'
         d.active = false
@@ -260,15 +276,22 @@ export default function App() {
     if (d.axis === 'x') {
       let x = dx
       if ((tabIndex === 0 && x > 0) || (tabIndex === PAGES.length - 1 && x < 0)) x *= 0.25
-      setDragX(x)
+      d.last = x
+      // 直接写 DOM，不走 React state，避免每帧重渲染整个三页树
+      if (!rafRef.current) {
+        rafRef.current = requestAnimationFrame(() => {
+          rafRef.current = 0
+          paintPager(drag.current.last)
+        })
+      }
     }
   }
   const onTouchEnd = (e: React.TouchEvent) => {
     const d = drag.current
+    if (rafRef.current) { cancelAnimationFrame(rafRef.current); rafRef.current = 0 }
     if (!d.active || d.axis !== 'x') {
       d.active = false
-      setDragging(false)
-      setDragX(0)
+      settlePager(tabIndex)
       return
     }
     d.active = false
@@ -277,8 +300,7 @@ export default function App() {
     if (dx < -d.w * 0.2) n = tabIndex + 1
     else if (dx > d.w * 0.2) n = tabIndex - 1
     n = Math.max(0, Math.min(PAGES.length - 1, n))
-    setDragging(false)
-    setDragX(0)
+    settlePager(n)
     if (n !== tabIndex) goTab(PAGES[n])
   }
 
@@ -316,12 +338,13 @@ export default function App() {
       {wallpaper && <div className="xlv-veil" />}
 
       <div
+        ref={pagerRef}
         className="xlv-pager"
-        style={{ transform: `translateX(calc(${-tabIndex * 100}vw + ${dragX}px))`, transition: dragging ? 'none' : undefined }}
+        style={{ transform: `translateX(${-tabIndex * 100}vw)` }}
         onTouchStart={onTouchStart}
         onTouchMove={onTouchMove}
         onTouchEnd={onTouchEnd}
-        onTouchCancel={onTouchEnd}
+        onTouchCancel={onDisposeDrag}
       >
         <SettingsScreen
           view={settingsView}

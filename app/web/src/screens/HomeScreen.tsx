@@ -34,25 +34,25 @@ export function HomeScreen(p: HomeProps) {
       <header className="xlv-top">
         <h1 className="xlv-brand">寻律 <small>{ix.files.length.toLocaleString()} 首 · {ix.dirs.length.toLocaleString()} 专辑</small></h1>
         <div className="xlv-searchrow">
-          {p.results !== null && <GlassButton className="xlv-round" onClick={p.onBack} aria-label="返回">‹</GlassButton>}
-          <GlassDiv className="xlv-search">
+          {p.results !== null && <GlassButton real className="xlv-round" onClick={p.onBack} aria-label="返回">‹</GlassButton>}
+          <GlassDiv real className="xlv-search">
             <input
               type="search" value={p.query} placeholder="歌名 / 歌手 / 专辑（可拼音）" autoComplete="off" enterKeyHint="search"
               onChange={e => p.onQuery(e.target.value)}
               onKeyDown={e => { if (e.key === 'Enter') p.onSearchNow() }}
             />
           </GlassDiv>
-          <GlassButton className="xlv-round" onClick={p.onOpenSettings} aria-label="设置">⚙</GlassButton>
+          <GlassButton real className="xlv-round" onClick={p.onOpenSettings} aria-label="设置">⚙</GlassButton>
         </div>
         <div className="xlv-statline">
           <span><i className={'xlv-dot' + (p.loggedIn ? ' on' : '')} />{p.loggedIn ? '已登录，可直接下载' : '未登录（下载前需填凭证）'}</span>
           <span>点卡片看路径</span>
         </div>
         <div className="xlv-chiprow">
-          <GlassButton className={'xlv-chip' + (p.filterActive ? ' on' : '')} onClick={p.onOpenFilter}>☰ 分类</GlassButton>
+          <GlassButton real className={'xlv-chip' + (p.filterActive ? ' on' : '')} onClick={p.onOpenFilter}>☰ 分类</GlassButton>
           {p.filterNames && <span className="xlv-filternow">{p.filterNames}</span>}
-          {p.filterActive && <GlassButton className="xlv-chip" onClick={p.onClearFilter}>清除</GlassButton>}
-          <GlassButton className="xlv-chip" onClick={p.onOpenAI}>✨ AI 推荐</GlassButton>
+          {p.filterActive && <GlassButton real className="xlv-chip" onClick={p.onClearFilter}>清除</GlassButton>}
+          <GlassButton real className="xlv-chip" onClick={p.onOpenAI}>✨ AI 推荐</GlassButton>
         </div>
       </header>
 

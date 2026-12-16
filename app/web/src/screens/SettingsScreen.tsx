@@ -35,7 +35,7 @@ export function SettingsScreen(p: SettingsProps) {
   return (
     <section className="xlv-view">
       <div className="xlv-pagehead">
-        {p.view !== 'menu' && <GlassButton className="xlv-round" onClick={() => p.onView('menu')} aria-label="返回">‹</GlassButton>}
+        {p.view !== 'menu' && <GlassButton real className="xlv-round" onClick={() => p.onView('menu')} aria-label="返回">‹</GlassButton>}
         <h2>{VIEW_TITLE[p.view]}</h2>
         <span>音源 · AI · 主题 · 更新 · 关于</span>
       </div>
@@ -64,10 +64,10 @@ function MenuView({ onView, version }: { onView: (v: SettingsView) => void; vers
   ]
   return (
     <>
-      <GlassDiv className="xlv-group">
+      <GlassDiv real className="xlv-group">
         <div className="xlv-strow static"><span className="xlv-stmain"><b>寻律 XunLv {version || '2.0'}</b><em>React + WebGL2 液态玻璃</em></span></div>
       </GlassDiv>
-      <GlassDiv className="xlv-group">
+      <GlassDiv real className="xlv-group">
         {rows.map(r => (
           <button key={r.view} className="xlv-strow" onClick={() => onView(r.view)}>
             <span className="xlv-sticon">{r.icon}</span>
@@ -146,7 +146,7 @@ function SourcesView(p: SettingsProps & { onView?: unknown }) {
   return (
     <>
       <div className="xlv-subhead">音源库</div>
-      <GlassDiv className="xlv-group">
+      <GlassDiv real className="xlv-group">
         <div className="xlv-strow static">
           <span className="xlv-stmain"><b>内置库</b><em>{(p.index && p.libId === 'builtin' ? p.index.files.length : 0).toLocaleString()} 首 · {p.libName === '内置库' ? '当前' : '内置'}</em></span>
           {p.libId !== 'builtin' && <GlassButton className="xlv-btn small" onClick={() => switchLib('builtin')}>切换</GlassButton>}
@@ -273,7 +273,7 @@ function ThemeView(p: SettingsProps) {
 
 function LinkView({ rows }: { rows: { title: string; sub: string; href: string }[] }) {
   return (
-    <GlassDiv className="xlv-group">
+    <GlassDiv real className="xlv-group">
       {rows.map(r => <a key={r.href} className="xlv-strow" href={r.href}><span className="xlv-stmain"><b>{r.title}</b><em>{r.sub}</em></span><span className="xlv-chev">›</span></a>)}
     </GlassDiv>
   )
@@ -282,13 +282,13 @@ function LinkView({ rows }: { rows: { title: string; sub: string; href: string }
 function AboutView() {
   return (
     <>
-      <GlassDiv className="xlv-group">
+      <GlassDiv real className="xlv-group">
         <div className="xlv-strow static"><span className="xlv-stmain"><b>应用名称</b></span><span className="xlv-stval">寻律 XunLv</span></div>
         <div className="xlv-strow static"><span className="xlv-stmain"><b>版本</b></span><span className="xlv-stval">{bridge()?.version?.() || '2.0'}</span></div>
         <a className="xlv-strow" href="https://github.com/jian-du1/xunlv2.0"><span className="xlv-stmain"><b>GitHub 主页</b><em>jian-du1/xunlv2.0</em></span><span className="xlv-chev">›</span></a>
         <a className="xlv-strow" href="https://github.com/jian-du1/xunlv2.0/releases"><span className="xlv-stmain"><b>更新日志</b><em>GitHub Releases</em></span><span className="xlv-chev">›</span></a>
       </GlassDiv>
-      <GlassDiv className="xlv-group">
+      <GlassDiv real className="xlv-group">
         <div className="xlv-strow static"><span className="xlv-stmain"><b>液态玻璃</b><em>Liquid Glass UI（MIT）· WebGL2 折射玻璃</em></span></div>
         <div className="xlv-strow static"><span className="xlv-stmain"><b>图标</b><em>Phosphor Icons（MIT）</em></span></div>
       </GlassDiv>

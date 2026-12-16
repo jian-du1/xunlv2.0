@@ -183,3 +183,8 @@ button { font-family: inherit; }
   border: 1px solid rgba(255,255,255,.14); }
 .xlv-ta .xlv-textarea { height: 100%; background: transparent; border: 0; }
 
+
+/* 性能取舍：真玻璃只在关键表面；其余用轻量 CSS 玻璃观感 */
+.xlv-card, .xlv-listtile, .xlv-group, .xlv-tile, .xlv-btn, .xlv-chip, .xlv-round, .xlv-search, .xlv-ta {
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 6px 18px rgba(0,0,0,.18);
+}

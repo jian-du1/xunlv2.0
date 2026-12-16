@@ -603,3 +603,9 @@ body { margin: 0; background-color: var(--background); background-image: radial-
   -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
   padding: 11px 18px !important; font-size: 14.5px !important; color: var(--foreground) !important; outline: none; border-radius: 999px !important; }
 .searchpill input::placeholder { color: var(--muted-foreground); }
+
+/* 性能：列表与滚动容器不用实时 WebGL/模糊，翻页跟手 */
+.item, .card, .gl { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; background: rgba(12,17,24,.62); }
+.pscroll, .hs, .catbar, .sheet, textarea { touch-action: pan-y; }
+.hs, .catbar { touch-action: pan-x; }
+.pager { touch-action: pan-y; }

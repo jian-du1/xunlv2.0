@@ -11,7 +11,7 @@ JDK = os.environ.get('JAVA_DIR', '')
 B = os.path.join(HERE, 'build')
 PKG = 'app.dsh.xunlv'
 LABEL = '寻律 2.0'
-VCODE, VNAME = 54, '2.1.1'
+VCODE, VNAME = 55, '2.1.2'
 MIN_SDK, TARGET_SDK = 24, 30
 
 

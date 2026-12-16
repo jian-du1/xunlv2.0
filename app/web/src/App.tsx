@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { GlassLayer, GlassTabs } from './components/liquid-glass'
 import * as X from './lib/xunlv'
 
@@ -12,8 +12,10 @@ function GlassHost({ className = '', children, ...rest }: any) {
     </div>
   )
 }
+const GlassCtx = createContext(true)
 function GlassBtn({ className = '', children, ...rest }: any) {
-  if (className.indexOf('st-row') >= 0) return <button className={className} {...rest}>{children}</button>
+  const allow = useContext(GlassCtx)
+  if (!allow || className.indexOf('st-row') >= 0) return <button className={className} {...rest}>{children}</button>
   return (
     <button data-glass-host className={className} {...rest}>
       <GlassLayer pull={false} />
@@ -73,7 +75,7 @@ function ResultCard({ it, why }: { it: X.Item; why?: string }) {
     const dur = k[3] ? ` · ${Math.floor(k[3] / 60)}:${('0' + (k[3] % 60)).slice(-2)}` : ''
     const txt = k[0] + ' ｜ 第 ' + k[2] + ' 轨 ｜ ' + (iso ? iso[0] : '')
     return (
-      <div data-glass-host className={'item' + (open ? ' open' : '')} onClick={() => setOpen(v => !v)}><GlassLayer swell={false} pull={false} />
+      <div className={'item' + (open ? ' open' : '')} onClick={() => setOpen(v => !v)}>
         <div className="name">{k[0]}</div>
         <div className="meta"><span className="tag dir">第 {k[2]} 轨{dur}</span><span>在整轨镜像里</span></div>
         <div className="acts">
@@ -88,7 +90,7 @@ function ResultCard({ it, why }: { it: X.Item; why?: string }) {
     const f = X.S.files[it.i]
     const isIso = (f[3] || '') === 'iso'
     return (
-      <div data-glass-host className={'item' + (open ? ' open' : '')} onClick={() => setOpen(v => !v)}><GlassLayer swell={false} pull={false} />
+      <div className={'item' + (open ? ' open' : '')} onClick={() => setOpen(v => !v)}>
         <div className="name">{f[0]}</div>
         <div className="meta">
           <span className="tag">{(f[3] || '?').toUpperCase()}</span>
@@ -105,7 +107,7 @@ function ResultCard({ it, why }: { it: X.Item; why?: string }) {
   }
   const d = X.S.dirs[it.i]
   return (
-    <div data-glass-host className={'item' + (open ? ' open' : '')} onClick={() => setOpen(v => !v)}><GlassLayer swell={false} pull={false} />
+    <div className={'item' + (open ? ' open' : '')} onClick={() => setOpen(v => !v)}>
       <div className="name">{d[0]}</div>
       <div className="meta"><span className="tag dir">专辑/目录</span><span>{X.S.dirCount[it.i]} 个文件</span></div>
       <div className="acts">
@@ -389,7 +391,7 @@ function ThemeSettings({ theme, setTheme, bg, setBg }: {
 }
 
 function UpdateSettings() {
-  const v = (window as any).Zhao?.version ? '2.1.1' : '2.1.1'
+  const v = (window as any).Zhao?.version ? '2.1.2' : '2.1.2'
   return (
     <>
       <div data-glass-host className="st-group"><GlassLayer swell={false} pull={false} />
@@ -411,7 +413,7 @@ function AboutSettings() {
     <>
       <div data-glass-host className="st-group"><GlassLayer swell={false} pull={false} />
         <div className="st-row static"><span className="st-main"><b>应用名称</b></span><span className="st-val">寻律 XunLv 2.0</span></div>
-        <div className="st-row static"><span className="st-main"><b>版本</b></span><span className="st-val">2.1.1</span></div>
+        <div className="st-row static"><span className="st-main"><b>版本</b></span><span className="st-val">2.1.2</span></div>
         <a className="st-row" href="https://github.com/jian-du1/xunlv2.0"><span className="st-main"><b>GitHub 主页</b><em>jian-du1/xunlv2.0</em></span><span className="st-chev">›</span></a>
         <a className="st-row" href="https://github.com/jian-du1/xunlv2.0/releases"><span className="st-main"><b>更新日志</b><em>GitHub Releases</em></span><span className="st-chev">›</span></a>
       </div>
@@ -445,7 +447,9 @@ export default function App() {
   const [aiWhy, setAiWhy] = useState<Record<number, string>>({})
   const [aiStat, setAiStat] = useState('')
   const [aiBusy, setAiBusy] = useState(false)
-  const touch = useRef<{ x: number; y: number; on: boolean }>({ x: 0, y: 0, on: false })
+  const dragRef = useRef({ active: false, x: 0, y: 0, axis: '' as '' | 'x' | 'y', w: 1 })
+  const [dragX, setDragX] = useState(0)
+  const [dragging, setDragging] = useState(false)
   const backRef = useRef<() => void>(() => {})
   const live = useRef({ page, stPage, view, query, catOpen })
   live.current = { page, stPage, view, query, catOpen }
@@ -514,18 +518,41 @@ export default function App() {
   }
   const onTouchStart = (e: React.TouchEvent) => {
     const el = e.target as HTMLElement
-    if (el && el.closest && el.closest('.hs,input,textarea,select,.catbar')) { touch.current.on = false; return }
-    touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY, on: true }
+    if (el && el.closest && el.closest('.hs,input,textarea,select,.catbar,.sheet')) { dragRef.current.active = false; return }
+    dragRef.current = { active: true, x: e.touches[0].clientX, y: e.touches[0].clientY, axis: '', w: window.innerWidth || 360 }
+  }
+  const onTouchMove = (e: React.TouchEvent) => {
+    const d = dragRef.current
+    if (!d.active) return
+    const dx = e.touches[0].clientX - d.x, dy = e.touches[0].clientY - d.y
+    if (!d.axis) {
+      if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy) * 1.1) { d.axis = 'x'; setDragging(true) }
+      else if (Math.abs(dy) > 8) { d.axis = 'y'; d.active = false }
+      return
+    }
+    if (d.axis === 'x') {
+      const idx = PAGES.indexOf(page)
+      let x = dx
+      if ((idx === 0 && x > 0) || (idx === PAGES.length - 1 && x < 0)) x *= 0.28
+      setDragX(x)
+    }
   }
   const onTouchEnd = (e: React.TouchEvent) => {
-    if (!touch.current.on) return
-    touch.current.on = false
-    const t = e.changedTouches[0]
-    const dx = t.clientX - touch.current.x, dy = t.clientY - touch.current.y
-    if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.8) {
-      const i = PAGES.indexOf(page) + (dx < 0 ? 1 : 0) - (dx > 0 ? 1 : 0)
-      if (i >= 0 && i < PAGES.length) go(PAGES[i])
-    }
+    const d = dragRef.current
+    if (!d.active) return
+    d.active = false
+    const dx = e.changedTouches[0].clientX - d.x
+    const idx = PAGES.indexOf(page)
+    if (d.axis === 'x' && dragging) {
+      const th = d.w * 0.2
+      let n = idx
+      if (dx < -th) n = idx + 1
+      else if (dx > th) n = idx - 1
+      n = Math.max(0, Math.min(PAGES.length - 1, n))
+      setDragging(false)
+      setDragX(0)
+      if (n !== idx) go(PAGES[n])
+    } else { setDragging(false); setDragX(0) }
   }
 
   /* 搜索/分类浏览 */
@@ -611,7 +638,8 @@ export default function App() {
     <div className="app">
       <div id="bgLayer" className={bg ? 'on' : ''} style={bg ? { backgroundImage: `url("${bg}")` } : undefined} />
       <div id="bgVeil" className={bg ? 'on' : ''} />
-      <div className="pager" style={{ transform: `translateX(-${pageIdx * 100}vw)` }} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+      <div className="pager" style={{ transform: `translateX(calc(${-pageIdx * 100}vw + ${dragX}px))`, transition: dragging ? 'none' : undefined }}
+        onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd} onTouchCancel={onTouchEnd}>
 
         {/* ---------- 设置 ---------- */}
         <section className="page" id="pageSettings">
@@ -662,7 +690,7 @@ export default function App() {
                 </div>
                 <div className="hs">
                   {home.day.map(i => (
-                    <div data-glass-host className="card" key={i} onClick={() => openIds(X.albumOf(i), [i])}><GlassLayer swell={false} pull={false} />
+                    <div className="card" key={i} onClick={() => openIds(X.albumOf(i), [i])}>
                       <div className="cv" style={coverStyle(X.coverText(i))}>{X.coverText(i)}</div>
                       <b>{X.albumOf(i)}</b>
                       <em>{X.fmt(X.S.files[i][2])} · {(X.S.files[i][3] || '').toUpperCase()}</em>
@@ -672,7 +700,7 @@ export default function App() {
                 <div className="sec">精选歌单<span>按类型聚合</span></div>
                 <div className="grid2">
                   {home.playlists.map((p: any) => (
-                    <div data-glass-host className="gl" key={p.pi} onClick={() => openIds(p.t, p.arr.slice(0, 300))}><GlassLayer swell={false} pull={false} />
+                    <div className="gl" key={p.pi} onClick={() => openIds(p.t, p.arr.slice(0, 300))}>
                       <div className="cv" style={coverStyle(X.coverText(p.seed))}>{X.coverText(p.seed)}</div>
                       <div><b>{p.t}</b><em>{p.s} · {p.arr.length} 项</em></div>
                     </div>
@@ -684,7 +712,9 @@ export default function App() {
               <>
                 <div className="hint" style={{ padding: '4px 2px' }}>{listTitle} · {results.length} 条 {fileCountOf(results) > 0 ? `（文件 ${fileCountOf(results)}）` : ''}</div>
                 {results.length === 0 && <div className="hint" style={{ padding: 10 }}>{X.catActive(filter) ? '这个组合下没有文件' : '没找到，换个词试试（可拼音）'}</div>}
-                {results.map((it, idx) => <ResultCard key={it.t + ':' + it.i + ':' + idx} it={it} why={aiWhy[it.i]} />)}
+                <GlassCtx.Provider value={false}>
+                  {results.map((it, idx) => <ResultCard key={it.t + ':' + it.i + ':' + idx} it={it} why={aiWhy[it.i]} />)}
+                </GlassCtx.Provider>
               </>
             )}
           </main>

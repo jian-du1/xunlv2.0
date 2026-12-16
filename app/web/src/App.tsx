@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { GlassBadge, GlassButton, GlassCard, GlassTabs } from './components/liquid-glass'
+import { GlassButton, GlassCard, GlassTabs } from './components/liquid-glass'
 
 type TabValue = 'settings' | 'home' | 'ai'
 
@@ -21,7 +21,7 @@ export default function App() {
   return (
     <div className="xunlv-app">
       <header className="xunlv-top">
-        <GlassBadge>寻律 XunLv 2.0</GlassBadge>
+        <h1 className="xunlv-brand">寻律 <small>XunLv 2.0</small></h1>
         <span className="xunlv-dim">{count.toLocaleString()} 首 · React + WebGL2 液态玻璃</span>
       </header>
 

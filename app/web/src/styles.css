@@ -473,15 +473,19 @@ details > summary::-webkit-details-marker {
 
 /* ===== 寻律 XunLv 2.0 壳样式 ===== */
 html, body { height: 100%; }
+html { color-scheme: dark; }
 body {
   margin: 0;
-  background: radial-gradient(900px 520px at 50% -10%, #16212e 0%, var(--background) 60%);
+  background-color: var(--background);
+  background-image: radial-gradient(900px 520px at 50% -10%, #16212e 0%, transparent 70%);
   color: var(--foreground);
   font-family: var(--font-sans);
   overflow: hidden;
 }
 .xunlv-app { height: 100vh; display: flex; flex-direction: column; padding: 14px 16px 12px; box-sizing: border-box; }
 .xunlv-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.xunlv-brand { margin: 0; font-size: 20px; font-weight: 700; color: var(--foreground); display: flex; align-items: baseline; gap: 6px; }
+.xunlv-brand small { font-size: 12px; font-weight: 500; color: var(--muted-foreground); }
 .xunlv-dim { color: var(--muted-foreground); font-size: 12px; }
 .xunlv-main { flex: 1; display: flex; align-items: center; justify-content: center; padding: 16px 0; }
 .xunlv-hero { width: min(100%, 420px); padding: 22px; }

@@ -11,7 +11,7 @@ JDK = os.environ.get('JAVA_DIR', '')
 B = os.path.join(HERE, 'build')
 PKG = 'app.dsh.xunlv'
 LABEL = '寻律 2.0'
-VCODE, VNAME = 50, '2.0.0'
+VCODE, VNAME = 52, '2.0.2'
 MIN_SDK, TARGET_SDK = 24, 30
 
 
@@ -111,7 +111,7 @@ def main():
         z.write(os.path.join(HERE, 'assets', 'index.html'), 'assets/index.html', zipfile.ZIP_DEFLATED)
         for extra in glob.glob(os.path.join(HERE, 'assets', '**', '*'), recursive=True):
             if os.path.isfile(extra) and not extra.endswith('index.html'):
-                z.write(extra, os.path.relpath(extra, os.path.join(HERE, 'assets')).replace(os.sep, '/'),
+                z.write(extra, 'assets/' + os.path.relpath(extra, os.path.join(HERE, 'assets')).replace(os.sep, '/'),
                         zipfile.ZIP_DEFLATED)
     print('3/5 zip %.2f MB' % (os.path.getsize(raw) / 1048576))
 

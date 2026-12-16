@@ -23,7 +23,7 @@ button { font-family: inherit; }
 .xlv-pager { position: relative; z-index: 2; display: flex; width: 300vw; height: 100%;
   transition: transform .26s cubic-bezier(.22,.61,.36,1); will-change: transform; touch-action: pan-y; }
 .xlv-view { flex: 0 0 auto; width: 100vw; height: 100%; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
-.xlv-scroll { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y; padding: 14px 14px 112px; }
+.xlv-scroll { flex: 1; min-height: 0; overflow-y: auto; overflow-x: clip; overscroll-behavior-x: none; -webkit-overflow-scrolling: touch; touch-action: pan-y; padding: 14px 14px 112px; }
 
 /* 底部 tab（三等分） */
 .xlv-tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 12; display: flex; justify-content: center;
@@ -51,7 +51,7 @@ button { font-family: inherit; }
 .xlv-statline { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; color: var(--xlv-dim); font-size: 11.5px; }
 .xlv-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 5px; background: #d29922; vertical-align: middle; }
 .xlv-dot.on { background: #3fb950; }
-.xlv-chiprow { display: flex; align-items: center; gap: 8px; margin-top: 8px; overflow-x: auto; padding-bottom: 2px; touch-action: pan-x; }
+.xlv-chiprow { display: flex; align-items: center; gap: 8px; margin-top: 8px; overflow-x: auto; max-width: 100%; padding-bottom: 2px; touch-action: pan-x; }
 .xlv-chiprow.wrap { flex-wrap: wrap; overflow: visible; touch-action: auto; }
 .xlv-chiprow::-webkit-scrollbar, .xlv-tiles::-webkit-scrollbar { display: none; }
 .xlv-chip { flex: 0 0 auto; border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.06); color: var(--xlv-fg);
@@ -63,7 +63,7 @@ button { font-family: inherit; }
 .xlv-section { display: flex; align-items: baseline; gap: 8px; margin: 18px 0 10px; font-size: 17px; font-weight: 700; }
 .xlv-section span { font-size: 11px; color: var(--xlv-dim); font-weight: 400; }
 .xlv-section .xlv-btn { margin-left: auto; }
-.xlv-tiles { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 8px; touch-action: pan-x; }
+.xlv-tiles { display: flex; gap: 12px; overflow-x: auto; max-width: 100%; padding-bottom: 8px; touch-action: pan-x; }
 .xlv-tile { flex: 0 0 122px; display: flex; flex-direction: column; align-items: stretch; text-align: left;
   background: transparent; border: 0; color: inherit; padding: 0; cursor: pointer; }
 .xlv-cover { width: 122px; height: 122px; border-radius: 16px; display: flex; align-items: center; justify-content: center;
@@ -72,10 +72,10 @@ button { font-family: inherit; }
 .xlv-cover.small { width: 52px; height: 52px; border-radius: 12px; font-size: 12px; flex: 0 0 52px; }
 .xlv-tiletitle { margin-top: 7px; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .xlv-tilesub { margin-top: 2px; font-size: 10.5px; color: var(--xlv-dim); }
-.xlv-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.xlv-listtile { display: flex; align-items: center; gap: 10px; text-align: left; background: rgba(12,17,24,.55);
+.xlv-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; width: 100%; }
+.xlv-listtile { min-width: 0; display: flex; align-items: center; gap: 10px; text-align: left; background: rgba(12,17,24,.55);
   border: 1px solid rgba(255,255,255,.1); border-radius: 16px; padding: 10px; color: inherit; cursor: pointer; }
-.xlv-listmeta { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.xlv-listmeta { min-width: 0; overflow: hidden; display: flex; flex-direction: column; gap: 3px; }
 .xlv-listmeta b { font-size: 12.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .xlv-listmeta em { font-size: 10.5px; color: var(--xlv-dim); font-style: normal; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .xlv-resulthead { padding: 4px 2px 8px; font-size: 12px; color: var(--xlv-dim); }
@@ -108,14 +108,16 @@ button { font-family: inherit; }
 
 /* 分类弹层 */
 .xlv-sheetwrap { position: fixed; inset: 0; z-index: 40; display: flex; justify-content: center; align-items: flex-start;
-  padding: calc(30px + env(safe-area-inset-top)) 14px 14px; background: rgba(2,4,8,.75); overflow: auto;
-  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
-.xlv-sheet { width: 100%; max-width: 560px; border-radius: 20px; border: 1px solid rgba(255,255,255,.14);
-  background: rgba(18,24,34,.86); padding: 18px; box-shadow: 0 18px 50px rgba(0,0,0,.6); }
+  padding: calc(20px + env(safe-area-inset-top)) 12px calc(16px + env(safe-area-inset-bottom));
+  background: rgba(3,6,10,.42); overflow: auto; -webkit-overflow-scrolling: touch;
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.xlv-sheet { width: 100%; max-width: 560px; margin-top: auto; margin-bottom: auto; border-radius: 20px;
+  border: 1px solid rgba(255,255,255,.14); background: rgba(18,24,34,.86); padding: 16px;
+  box-shadow: 0 18px 50px rgba(0,0,0,.6); }
 .xlv-sheettitle { font-size: 17px; font-weight: 700; margin-bottom: 6px; }
 .xlv-catgrid { display: flex; flex-direction: column; gap: 12px; margin: 10px 0 4px; }
 .xlv-catlabel { font-size: 11.5px; color: #6f7a88; margin-bottom: 5px; }
-.xlv-row2 { display: flex; gap: 8px; margin-top: 9px; }
+.xlv-row2 { display: flex; gap: 8px; margin-top: 10px; }
 .xlv-row2 > * { flex: 1; }
 .xlv-row2 .xlv-btn { text-align: center; padding: 11px; }
 

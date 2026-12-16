@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { fmtSize } from '../core/data'
+import { GlassButton, GlassDiv } from './Glass'
 import type { Hit, LibraryIndex } from '../core/types'
 
 function copy(text: string, notify: (msg: string, err?: boolean) => void) {
@@ -32,18 +33,18 @@ export function ResultCard({ index, hit, why, onDownload, notify }: {
     const iso = index.files[t[1]]
     const dur = t[3] ? ` · ${Math.floor(t[3] / 60)}:${String(t[3] % 60).padStart(2, '0')}` : ''
     return (
-      <div className="xlv-card">
+      <GlassDiv className="xlv-card">
         <div className="xlv-name">{t[0]}</div>
         <div className="xlv-meta">
           <span className="xlv-tag">第 {t[2]} 轨{dur}</span>
           <span>在整轨镜像里</span>
         </div>
         <div className="xlv-actions">
-          <button className="xlv-btn primary" onClick={() => onDownload(t[1])}>下载整轨</button>
-          <button className="xlv-btn" onClick={() => copy(t[0] + ' ｜ 第 ' + t[2] + ' 轨 ｜ ' + (iso ? iso[0] : ''), notify)}>复制曲目信息</button>
+          <GlassButton className="xlv-btn primary" onClick={() => onDownload(t[1])}>下载整轨</GlassButton>
+          <GlassButton className="xlv-btn" onClick={() => copy(t[0] + ' ｜ 第 ' + t[2] + ' 轨 ｜ ' + (iso ? iso[0] : ''), notify)}>复制曲目信息</GlassButton>
         </div>
         <div className="xlv-folder">{iso ? iso[0] : ''} · {iso ? index.dirPath[iso[1]] : ''}</div>
-      </div>
+      </GlassDiv>
     )
   }
 
@@ -51,7 +52,7 @@ export function ResultCard({ index, hit, why, onDownload, notify }: {
     const f = index.files[hit.index]
     const isIso = (f[3] || '') === 'iso'
     return (
-      <div className="xlv-card">
+      <GlassDiv className="xlv-card">
         <div className="xlv-name">{f[0]}</div>
         <div className="xlv-meta">
           <span className="xlv-tag">{(f[3] || '?').toUpperCase()}</span>
@@ -60,23 +61,23 @@ export function ResultCard({ index, hit, why, onDownload, notify }: {
         </div>
         {why !== undefined && <div className="xlv-why">{why}</div>}
         <div className="xlv-actions">
-          <button className="xlv-btn primary" onClick={() => onDownload(hit.index)}>下载</button>
+          <GlassButton className="xlv-btn primary" onClick={() => onDownload(hit.index)}>下载</GlassButton>
         </div>
         <div className="xlv-folder">{index.dirPath[f[1]]}</div>
-      </div>
+      </GlassDiv>
     )
   }
 
   const dir = index.dirs[hit.index]
   return (
-    <div className="xlv-card">
+    <GlassDiv className="xlv-card">
       <div className="xlv-name">{dir[0]}</div>
       <div className="xlv-meta">
         <span className="xlv-tag warn">目录</span>
         <span>{index.dirCount[hit.index]} 个文件</span>
       </div>
       <div className="xlv-actions">
-        <button className="xlv-btn primary" onClick={() => setDirOpen(v => !v)}>{dirOpen ? '收起曲目' : '看曲目'}</button>
+        <GlassButton className="xlv-btn primary" onClick={() => setDirOpen(v => !v)}>{dirOpen ? '收起曲目' : '看曲目'}</GlassButton>
       </div>
       <div className="xlv-folder">{index.dirPath[hit.index]}</div>
       {dirOpen && (
@@ -88,12 +89,12 @@ export function ResultCard({ index, hit, why, onDownload, notify }: {
               <div className="xlv-subrow" key={i}>
                 <span className="xlv-subname">{f[0]}</span>
                 <span className="xlv-submeta">{(f[3] || '').toUpperCase()} {fmtSize(f[2])}</span>
-                <button className="xlv-btn small" onClick={() => onDownload(i)}>下载</button>
+                <GlassButton className="xlv-btn small" onClick={() => onDownload(i)}>下载</GlassButton>
               </div>
             )
           })}
         </div>
       )}
-    </div>
+    </GlassDiv>
   )
 }

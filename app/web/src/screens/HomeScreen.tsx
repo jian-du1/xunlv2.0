@@ -60,18 +60,18 @@ export function HomeScreen(p: HomeProps) {
         {p.results === null ? (
           <>
             <div className="xlv-section">每日推荐<span>每天换一批 · DSD 专辑</span>
-              <button className="xlv-btn small" onClick={p.onBumpDaily}>↻ 换一批</button>
+              <GlassButton className="xlv-btn small" onClick={p.onBumpDaily}>↻ 换一批</GlassButton>
             </div>
             <div className="xlv-tiles">
               {p.daily.map(h => {
                 const f = ix.files[h.index]
                 const ct = coverTextOf(ix, h.index)
                 return (
-                  <button className="xlv-tile" key={h.index} onClick={() => p.onOpenList(albumOf(ix, h.index), [h])}>
+                  <GlassButton className="xlv-tile" key={h.index} onClick={() => p.onOpenList(albumOf(ix, h.index), [h])}>
                     <span className="xlv-cover" style={{ background: coverGradient(ct) }}>{ct}</span>
                     <span className="xlv-tiletitle">{albumOf(ix, h.index)}</span>
                     <span className="xlv-tilesub">{fmtSize(f[2])} · {(f[3] || '').toUpperCase()}</span>
-                  </button>
+                  </GlassButton>
                 )
               })}
             </div>
@@ -79,13 +79,13 @@ export function HomeScreen(p: HomeProps) {
             <div className="xlv-section">精选歌单<span>按类型聚合</span></div>
             <div className="xlv-grid">
               {p.playlists.map(pl => (
-                <button className="xlv-listtile" key={pl.id} onClick={() => p.onOpenList(pl.title, pl.hits)}>
+                <GlassButton className="xlv-listtile" key={pl.id} onClick={() => p.onOpenList(pl.title, pl.hits)}>
                   <span className="xlv-cover small" style={{ background: coverGradient(pl.cover) }}>{shortName(pl.cover).slice(0, 4)}</span>
                   <span className="xlv-listmeta">
                     <b>{pl.title}</b>
                     <em>{pl.sub} · {pl.hits.length} 项</em>
                   </span>
-                </button>
+                </GlassButton>
               ))}
               {p.playlists.length === 0 && <div className="xlv-hint">这个库还没有分类数据，先用搜索或分类。</div>}
             </div>

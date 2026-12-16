@@ -1,6 +1,6 @@
 import { CAT_LABELS, CAT_NAMES, CAT_ORDER, emptyFilter } from '../core/data'
 import type { Dim, Filter, LibraryIndex } from '../core/types'
-import { FlatGlass, GlassDiv } from './Glass'
+import { GlassButton, GlassDiv } from './Glass'
 
 const DIMS: Dim[] = ['fmt', 'spec', 'region', 'kind']
 
@@ -22,7 +22,6 @@ export function CategorySheet({ index, filter, onChange, onApply, onClose }: {
   return (
     <div className="xlv-sheetwrap" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
       <GlassDiv className="xlv-sheet" glass={{ tint: 0.28, blur: 14 }}>
-        <FlatGlass.Provider value={true}>
           <div className="xlv-sheettitle">分类浏览</div>
           <div className="xlv-hint">多选叠加，例如「DSD + 华语 + 演唱会」。选完点应用。</div>
           <div className="xlv-catgrid">
@@ -35,9 +34,9 @@ export function CategorySheet({ index, filter, onChange, onApply, onClose }: {
                     if (!n) return null
                     const on = filter[dim].includes(v)
                     return (
-                      <button key={v} className={'xlv-chip' + (on ? ' on' : '')} onClick={() => toggle(dim, v)}>
+                      <GlassButton key={v} className={'xlv-chip' + (on ? ' on' : '')} onClick={() => toggle(dim, v)}>
                         {CAT_NAMES[dim][v] || v} {n}
-                      </button>
+                      </GlassButton>
                     )
                   })}
                 </div>
@@ -45,11 +44,10 @@ export function CategorySheet({ index, filter, onChange, onApply, onClose }: {
             ))}
           </div>
           <div className="xlv-row2">
-            <button className="xlv-btn primary" style={{ flex: 2 }} onClick={onApply}>应用</button>
-            <button className="xlv-btn" onClick={() => onChange(emptyFilter())}>重置</button>
-            <button className="xlv-btn" onClick={onClose}>关闭</button>
+            <GlassButton className="xlv-btn primary" style={{ flex: 2 }} onClick={onApply}>应用</GlassButton>
+            <GlassButton className="xlv-btn" onClick={() => onChange(emptyFilter())}>重置</GlassButton>
+            <GlassButton className="xlv-btn" onClick={onClose}>关闭</GlassButton>
           </div>
-        </FlatGlass.Provider>
       </GlassDiv>
     </div>
   )

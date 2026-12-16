@@ -6,6 +6,7 @@ import { deleteExternalLibrary, saveExternalLibrary } from '../core/library'
 import { bridge, hasNative } from '../core/native'
 import { parseColor, saveTheme, THEME_PRESETS, DEFAULT_THEME, type Theme } from '../core/theme'
 import type { LibraryIndex, LibraryMeta } from '../core/types'
+import { GlassButton, GlassDiv } from '../ui/Glass'
 
 export type SettingsView = 'menu' | 'sources' | 'ai' | 'theme' | 'update' | 'about'
 
@@ -34,7 +35,7 @@ export function SettingsScreen(p: SettingsProps) {
   return (
     <section className="xlv-view">
       <div className="xlv-pagehead">
-        {p.view !== 'menu' && <button className="xlv-round" onClick={() => p.onView('menu')} aria-label="返回">‹</button>}
+        {p.view !== 'menu' && <GlassButton className="xlv-round" onClick={() => p.onView('menu')} aria-label="返回">‹</GlassButton>}
         <h2>{VIEW_TITLE[p.view]}</h2>
         <span>音源 · AI · 主题 · 更新 · 关于</span>
       </div>
@@ -63,10 +64,10 @@ function MenuView({ onView, version }: { onView: (v: SettingsView) => void; vers
   ]
   return (
     <>
-      <div className="xlv-group">
+      <GlassDiv className="xlv-group">
         <div className="xlv-strow static"><span className="xlv-stmain"><b>寻律 XunLv {version || '2.0'}</b><em>React + WebGL2 液态玻璃</em></span></div>
-      </div>
-      <div className="xlv-group">
+      </GlassDiv>
+      <GlassDiv className="xlv-group">
         {rows.map(r => (
           <button key={r.view} className="xlv-strow" onClick={() => onView(r.view)}>
             <span className="xlv-sticon">{r.icon}</span>
@@ -74,7 +75,7 @@ function MenuView({ onView, version }: { onView: (v: SettingsView) => void; vers
             <span className="xlv-chev">›</span>
           </button>
         ))}
-      </div>
+      </GlassDiv>
       <div className="xlv-hint center">寻律 XunLv · 2.0 重构版</div>
     </>
   )
@@ -145,22 +146,22 @@ function SourcesView(p: SettingsProps & { onView?: unknown }) {
   return (
     <>
       <div className="xlv-subhead">音源库</div>
-      <div className="xlv-group">
+      <GlassDiv className="xlv-group">
         <div className="xlv-strow static">
           <span className="xlv-stmain"><b>内置库</b><em>{(p.index && p.libId === 'builtin' ? p.index.files.length : 0).toLocaleString()} 首 · {p.libName === '内置库' ? '当前' : '内置'}</em></span>
-          {p.libId !== 'builtin' && <button className="xlv-btn small" onClick={() => switchLib('builtin')}>切换</button>}
+          {p.libId !== 'builtin' && <GlassButton className="xlv-btn small" onClick={() => switchLib('builtin')}>切换</GlassButton>}
         </div>
         {p.libs.map(L => (
           <div className="xlv-strow static" key={L.id}>
             <span className="xlv-stmain"><b>{L.name || L.id}</b><em>{(L.files || 0).toLocaleString()} 首 · {L.ts ? new Date(L.ts).toLocaleDateString() : ''}</em></span>
-            {p.libId !== L.id && <button className="xlv-btn small" onClick={() => switchLib(L.id, L.name)}>切换</button>}
-            <button className="xlv-btn small" onClick={() => delLib(L.id)}>删</button>
+            {p.libId !== L.id && <GlassButton className="xlv-btn small" onClick={() => switchLib(L.id, L.name)}>切换</GlassButton>}
+            <GlassButton className="xlv-btn small" onClick={() => delLib(L.id)}>删</GlassButton>
           </div>
         ))}
-      </div>
+      </GlassDiv>
       {p.libs.length === 0 && <div className="xlv-hint">还没有添加其他库。点下面添加 139 分享链接。</div>}
       <div className="xlv-row2">
-        <button className="xlv-btn primary" onClick={() => setAddOpen(v => !v)}>+ 添加 139 分享</button>
+        <GlassButton className="xlv-btn primary" onClick={() => setAddOpen(v => !v)}>+ 添加 139 分享</GlassButton>
       </div>
       {addOpen && (
         <div className="xlv-form">
@@ -168,8 +169,8 @@ function SourcesView(p: SettingsProps & { onView?: unknown }) {
           <input className="xlv-input" placeholder="提取码（没有就留空）" value={pwd} onChange={e => setPwd(e.target.value)} />
           <input className="xlv-input" placeholder="名称（可选）" value={name} onChange={e => setName(e.target.value)} />
           <div className="xlv-row2">
-            <button className="xlv-btn primary" disabled={busy} onClick={startCrawl}>{busy ? '爬取中…' : '开始爬取'}</button>
-            <button className="xlv-btn" onClick={() => { setAddOpen(false); setProg('') }}>取消</button>
+            <GlassButton className="xlv-btn primary" disabled={busy} onClick={startCrawl}>{busy ? '爬取中…' : '开始爬取'}</GlassButton>
+            <GlassButton className="xlv-btn" onClick={() => { setAddOpen(false); setProg('') }}>取消</GlassButton>
           </div>
           {prog && <div className="xlv-hint">{prog}</div>}
         </div>
@@ -182,19 +183,19 @@ function SourcesView(p: SettingsProps & { onView?: unknown }) {
       </div>
       <textarea className="xlv-authbox" placeholder="Authorization: 粘贴到这里" value={auth} onChange={e => setAuth(e.target.value)} />
       <div className="xlv-row2">
-        <button className="xlv-btn primary" onClick={() => {
+        <GlassButton className="xlv-btn primary" onClick={() => {
           const v = auth.trim().replace(/\r/g, '')
           writeAuth(v); setAuth(readAuth()); p.notify('已保存')
-        }}>保存</button>
-        <button className="xlv-btn" onClick={() => { clearAuth(); setAuth(readAuth()); p.notify('已清除') }}>清除</button>
+        }}>保存</GlassButton>
+        <GlassButton className="xlv-btn" onClick={() => { clearAuth(); setAuth(readAuth()); p.notify('已清除') }}>清除</GlassButton>
       </div>
       <div className="xlv-row2">
-        <button className="xlv-btn primary" onClick={() => { if (hasNative()) bridge()!.login(); else p.notify('仅 App 内可用', true) }}>网页登录（自动抓取）</button>
-        <button className="xlv-btn" onClick={() => { if (!auth) { p.notify('还没有凭证', true); return } navigator.clipboard.writeText(auth).then(() => p.notify('凭证已复制'), () => p.notify('复制失败', true)) }}>复制凭证</button>
+        <GlassButton className="xlv-btn primary" onClick={() => { if (hasNative()) bridge()!.login(); else p.notify('仅 App 内可用', true) }}>网页登录（自动抓取）</GlassButton>
+        <GlassButton className="xlv-btn" onClick={() => { if (!auth) { p.notify('还没有凭证', true); return } navigator.clipboard.writeText(auth).then(() => p.notify('凭证已复制'), () => p.notify('复制失败', true)) }}>复制凭证</GlassButton>
       </div>
       <div className="xlv-row2">
-        <button className="xlv-btn" onClick={() => { const b = bridge(); setDiag(b ? b.diag() : '无 bridge（浏览器版）') }}>诊断</button>
-        <button className="xlv-btn" onClick={() => { setAuth(readAuth()); p.notify('已刷新登录状态') }}>刷新状态</button>
+        <GlassButton className="xlv-btn" onClick={() => { const b = bridge(); setDiag(b ? b.diag() : '无 bridge（浏览器版）') }}>诊断</GlassButton>
+        <GlassButton className="xlv-btn" onClick={() => { setAuth(readAuth()); p.notify('已刷新登录状态') }}>刷新状态</GlassButton>
       </div>
       {diag && <div className="xlv-diag">{diag}</div>}
     </>
@@ -214,8 +215,8 @@ function AiConfigView({ notify }: { notify: (msg: string, err?: boolean) => void
         <input className="xlv-input" type="password" placeholder="API Key" value={key} onChange={e => setKey(e.target.value)} autoComplete="off" />
         <input className="xlv-input" placeholder="模型名，如 deepseek-chat" value={model} onChange={e => setModel(e.target.value)} />
         <div className="xlv-row2">
-          <button className="xlv-btn primary" onClick={() => { writeAiConfig({ url, key, model }); notify('AI 设置已保存') }}>保存 AI 设置</button>
-          <button className="xlv-btn" onClick={() => { clearAiConfig(); const c = readAiConfig(); setUrl(c.url); setKey(''); setModel(c.model); notify('已清除 AI 设置') }}>清除</button>
+          <GlassButton className="xlv-btn primary" onClick={() => { writeAiConfig({ url, key, model }); notify('AI 设置已保存') }}>保存 AI 设置</GlassButton>
+          <GlassButton className="xlv-btn" onClick={() => { clearAiConfig(); const c = readAiConfig(); setUrl(c.url); setKey(''); setModel(c.model); notify('已清除 AI 设置') }}>清除</GlassButton>
         </div>
       </div>
     </>
@@ -251,19 +252,19 @@ function ThemeView(p: SettingsProps) {
       {field('acc', '主色调')}{field('bg', '页面背景')}{field('card', '卡片背景')}{field('fg', '文字颜色')}
       <div className="xlv-chiprow wrap" style={{ marginTop: 10 }}>
         {THEME_PRESETS.map(t => (
-          <button key={t.id} className="xlv-chip" onClick={() => applyPreset(t.theme)}>{t.label}</button>
+          <GlassButton key={t.id} className="xlv-chip" onClick={() => applyPreset(t.theme)}>{t.label}</GlassButton>
         ))}
       </div>
       <div className="xlv-row2">
-        <button className="xlv-btn primary" onClick={save}>保存配色</button>
-        <button className="xlv-btn" onClick={reset}>恢复默认</button>
+        <GlassButton className="xlv-btn primary" onClick={save}>保存配色</GlassButton>
+        <GlassButton className="xlv-btn" onClick={reset}>恢复默认</GlassButton>
       </div>
       <div className="xlv-sep" />
       <div className="xlv-subhead">背景图片</div>
       <div className="xlv-hint">从相册选一张图作为页面背景，主题色会按图片色调自动调整；图片只存本机。</div>
       <div className="xlv-row2">
-        <button className="xlv-btn primary" onClick={p.onPickWallpaper}>选择图片</button>
-        <button className="xlv-btn" onClick={p.onClearWallpaper}>清除背景</button>
+        <GlassButton className="xlv-btn primary" onClick={p.onPickWallpaper}>选择图片</GlassButton>
+        <GlassButton className="xlv-btn" onClick={p.onClearWallpaper}>清除背景</GlassButton>
       </div>
       {p.onView && null}
     </>
@@ -272,25 +273,25 @@ function ThemeView(p: SettingsProps) {
 
 function LinkView({ rows }: { rows: { title: string; sub: string; href: string }[] }) {
   return (
-    <div className="xlv-group">
+    <GlassDiv className="xlv-group">
       {rows.map(r => <a key={r.href} className="xlv-strow" href={r.href}><span className="xlv-stmain"><b>{r.title}</b><em>{r.sub}</em></span><span className="xlv-chev">›</span></a>)}
-    </div>
+    </GlassDiv>
   )
 }
 
 function AboutView() {
   return (
     <>
-      <div className="xlv-group">
+      <GlassDiv className="xlv-group">
         <div className="xlv-strow static"><span className="xlv-stmain"><b>应用名称</b></span><span className="xlv-stval">寻律 XunLv</span></div>
         <div className="xlv-strow static"><span className="xlv-stmain"><b>版本</b></span><span className="xlv-stval">{bridge()?.version?.() || '2.0'}</span></div>
         <a className="xlv-strow" href="https://github.com/jian-du1/xunlv2.0"><span className="xlv-stmain"><b>GitHub 主页</b><em>jian-du1/xunlv2.0</em></span><span className="xlv-chev">›</span></a>
         <a className="xlv-strow" href="https://github.com/jian-du1/xunlv2.0/releases"><span className="xlv-stmain"><b>更新日志</b><em>GitHub Releases</em></span><span className="xlv-chev">›</span></a>
-      </div>
-      <div className="xlv-group">
+      </GlassDiv>
+      <GlassDiv className="xlv-group">
         <div className="xlv-strow static"><span className="xlv-stmain"><b>液态玻璃</b><em>Liquid Glass UI（MIT）· WebGL2 折射玻璃</em></span></div>
         <div className="xlv-strow static"><span className="xlv-stmain"><b>图标</b><em>Phosphor Icons（MIT）</em></span></div>
-      </div>
+      </GlassDiv>
       <div className="xlv-hint center">寻律 XunLv · 139 云盘分享 · 本地索引 · 一键下载</div>
     </>
   )

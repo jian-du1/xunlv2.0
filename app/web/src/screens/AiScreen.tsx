@@ -5,7 +5,7 @@ import {
 } from '../core/ai'
 import type { LibraryIndex } from '../core/types'
 import { ResultCard } from '../ui/ResultCard'
-import { GlassButton } from '../ui/Glass'
+import { GlassButton, GlassDiv } from '../ui/Glass'
 
 export function AiScreen({ index, onDownload, notify }: {
   index: LibraryIndex | null
@@ -59,10 +59,12 @@ export function AiScreen({ index, onDownload, notify }: {
           <div className="xlv-hero-title">今天想听点什么？</div>
           <div className="xlv-hero-sub">一句话描述心情、场景或风格，AI 从你库里挑出真实存在的唱片，点一下就能下载。首次使用请到「设置 → AI 配置」填好 API Key。</div>
         </div>
-        <textarea
-          className="xlv-textarea" value={q} onChange={e => setQ(e.target.value)}
-          placeholder="例如：晚上想听点安静的，华语女声，最好人声发烧的"
-        />
+        <GlassDiv className="xlv-ta">
+          <textarea
+            className="xlv-textarea" value={q} onChange={e => setQ(e.target.value)}
+            placeholder="例如：晚上想听点安静的，华语女声，最好人声发烧的"
+          />
+        </GlassDiv>
         <div className="xlv-row2">
           <GlassButton className="xlv-btn primary wide" disabled={busy} onClick={() => run()}>✨ 开始推荐</GlassButton>
           <GlassButton className="xlv-btn wide" disabled={busy} onClick={pickRandom}>🎲 随机推荐</GlassButton>
@@ -71,7 +73,7 @@ export function AiScreen({ index, onDownload, notify }: {
         <div className="xlv-section">试试这些<span>点一下填入输入框</span></div>
         <div className="xlv-chiprow wrap">
           {QUICK_PROMPTS.map(text => (
-            <button key={text} className="xlv-chip" onClick={() => setQ(text)}>{text}</button>
+            <GlassButton key={text} className="xlv-chip" onClick={() => setQ(text)}>{text}</GlassButton>
           ))}
         </div>
         <div className="xlv-ailist">

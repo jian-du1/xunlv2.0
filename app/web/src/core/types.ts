@@ -28,6 +28,7 @@ export interface LibraryMeta {
   files: number
   dirs: number
   ts: number
+  linkId?: string
 }
 
 export interface Theme {

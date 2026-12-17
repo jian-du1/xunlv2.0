@@ -11,7 +11,7 @@ JDK = os.environ.get('JAVA_DIR', '')
 B = os.path.join(HERE, 'build')
 PKG = 'app.dsh.xunlv'
 LABEL = '寻律 2.0'
-VCODE, VNAME = 62, '2.2.4'
+VCODE, VNAME = 64, '2.3.1'
 MIN_SDK, TARGET_SDK = 24, 30
 
 
@@ -29,7 +29,8 @@ def manifest(path):
     import axml
     x = axml.Axml()
     for an in ('name', 'exported', 'versionCode', 'versionName', 'minSdkVersion',
-               'targetSdkVersion', 'label', 'icon', 'allowBackup', 'hardwareAccelerated'):
+               'targetSdkVersion', 'label', 'icon', 'allowBackup', 'hardwareAccelerated',
+               'configChanges'):
         x.add_attr(an)
     A = axml.ANDROID_NS
 
@@ -43,10 +44,16 @@ def manifest(path):
     ch.append(end('uses-sdk'))
     ch.append(start('uses-permission', [(A, 'name', 'android.permission.INTERNET')]))
     ch.append(end('uses-permission'))
+    # Android 13+ 下载完成通知需要；低版本自动忽略
+    ch.append(start('uses-permission', [(A, 'name', 'android.permission.POST_NOTIFICATIONS')]))
+    ch.append(end('uses-permission'))
     ch.append(start('application', [(A, 'label', LABEL), (A, 'icon', ('ref', 0x7F010000)),
                                     (A, 'allowBackup', 'true'),
                                     (A, 'hardwareAccelerated', 'true')]))
+    # configChanges: orientation|screenSize|screenLayout|keyboardHidden|uiMode|smallestScreenSize
+    # 旋转/分屏/深色切换时不重建 Activity，避免 WebView 重载
     ch.append(start('activity', [(A, 'name', '.MainActivity'), (A, 'exported', True),
+                                 (A, 'configChanges', 0xFA0),
                                  ]))
     ch.append(start('intent-filter'))
     ch.append(start('action', [(A, 'name', 'android.intent.action.MAIN')]))
@@ -75,7 +82,16 @@ def main():
     web = os.path.join(HERE, 'web')
     if os.path.isdir(web):
         data = os.path.join(web, 'public', 'data.json')
-        if not os.path.exists(data):
+        # 索引源（music.db / exclude / 拼音表 / 构建脚本）有更新时重新生成，避免一直用旧索引
+        index_sources = [
+            os.environ.get('XLV_DB') or os.path.join(ROOT, 'tools', 'music.db'),
+            os.environ.get('XLV_EXCLUDE') or os.path.join(ROOT, 'tools', 'exclude.json'),
+            os.path.join(HERE, 't2s.json'),
+            os.path.join(HERE, 'build_index.py'),
+        ]
+        stale = (not os.path.exists(data)) or any(
+            os.path.exists(s) and os.path.getmtime(s) > os.path.getmtime(data) for s in index_sources)
+        if stale:
             run([sys.executable, os.path.join(HERE, 'build_index.py')])
         run(['pnpm', 'build'], cwd=web)
     print('1/5 manifest', manifest(os.path.join(B, 'AndroidManifest.xml')))

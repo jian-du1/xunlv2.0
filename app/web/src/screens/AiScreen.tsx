@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { memo, useState } from 'react'
 import {
   buildPrompt, candidateFiles, parsePicks, QUICK_PROMPTS, randomPrompt, readAiConfig,
   requestAi, resolvePicks,
@@ -7,7 +7,7 @@ import type { LibraryIndex } from '../core/types'
 import { ResultCard } from '../ui/ResultCard'
 import { GlassButton, GlassDiv } from '../ui/Glass'
 
-export function AiScreen({ index, onDownload, notify }: {
+function AiScreenInner({ index, onDownload, notify }: {
   index: LibraryIndex | null
   onDownload: (fileIdx: number) => void
   notify: (msg: string, err?: boolean) => void
@@ -85,3 +85,5 @@ export function AiScreen({ index, onDownload, notify }: {
     </section>
   )
 }
+
+export const AiScreen = memo(AiScreenInner)

@@ -19,7 +19,6 @@ final class Net {
             + " (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36";
     static final String API_BASE = "https://share-kd-njs.yun.139.com/yun-share";
     static final String SHARE_URL = "https://yun.139.com/shareweb/#/w/i/2uETPeEvKcMpi";
-    static final String LINK_ID = "2uETPeEvKcMpi";
 
     private static final String RESOLVE_PATH = "/richlifeApp/devapp/IOutLink/dlFromOutLinkV3";
 
@@ -93,11 +92,12 @@ final class Net {
     }
 
     /** Resolves a CDN url for one file; tries progressively looser header sets. */
-    static String resolveDownload(Context context, String filePath) throws Exception {
+    static String resolveDownload(Context context, String filePath, String linkId) throws Exception {
+        if (linkId == null || !linkId.matches("[A-Za-z0-9_-]{1,128}")) throw new Exception("分享 linkID 无效");
         Exception last = null;
         for (int mode = 0; mode < 3; mode++) {
             try {
-                String url = resolveOnce(context, filePath, mode);
+                String url = resolveOnce(context, filePath, linkId, mode);
                 if (url != null && url.length() > 0) return url;
             } catch (Exception e) {
                 String msg = String.valueOf(e.getMessage());
@@ -108,15 +108,15 @@ final class Net {
         throw last != null ? last : new Exception("解析失败");
     }
 
-    private static String resolveOnce(Context context, String filePath, int mode) throws Exception {
+    private static String resolveOnce(Context context, String filePath, String linkId, int mode) throws Exception {
         String account = AuthStore.account(context);
-        String body = "{\"dlFromOutLinkReqV3\":{\"linkID\":" + XlvJson.q(LINK_ID)
+        String body = "{\"dlFromOutLinkReqV3\":{\"linkID\":" + XlvJson.q(linkId)
                 + ",\"account\":" + XlvJson.q(account)
                 + ",\"coIDLst\":{\"item\":[" + XlvJson.q(filePath) + "]}}}";
         String h = AuthStore.filter(context, mode);
         HttpURLConnection c = open(API_BASE + RESOLVE_PATH, h, 30);
         c.setRequestProperty("Origin", "https://yun.139.com");
-        c.setRequestProperty("Referer", SHARE_URL);
+        c.setRequestProperty("Referer", "https://yun.139.com/shareweb/#/w/i/" + linkId);
         OutputStream os = c.getOutputStream();
         os.write(body.getBytes(StandardCharsets.UTF_8));
         os.flush();

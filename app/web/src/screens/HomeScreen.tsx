@@ -1,8 +1,12 @@
+import { memo, useCallback, useEffect, useRef, useState } from 'react'
 import { fmtSize, albumOf, coverTextOf, coverGradient, shortName } from '../core/data'
 import type { Playlist } from '../core/home'
 import type { Hit, LibraryIndex } from '../core/types'
 import { GlassButton, GlassDiv } from '../ui/Glass'
 import { ResultCard } from '../ui/ResultCard'
+
+/** 结果列表每页渲染的卡片数：先渲染一页，滚到底再追加，避免一次挂 80~300 张卡片 */
+const PAGE_SIZE = 60
 
 export interface HomeProps {
   index: LibraryIndex
@@ -27,8 +31,43 @@ export interface HomeProps {
   notify: (msg: string, err?: boolean) => void
 }
 
-export function HomeScreen(p: HomeProps) {
+function HomeScreenInner(p: HomeProps) {
   const ix = p.index
+  const list = p.results
+  // 分页状态绑定当前列表对象：列表一变立刻按第一页派生，避免旧页数残留一帧
+  const [page, setPage] = useState<{ list: Hit[] | null; shown: number }>({ list: null, shown: PAGE_SIZE })
+  const shown = page.list === list ? page.shown : PAGE_SIZE
+  const loadMore = useCallback(() => {
+    if (!list) return
+    setPage(p => {
+      const cur = p.list === list ? p.shown : PAGE_SIZE
+      return { list, shown: Math.min(list.length, cur + PAGE_SIZE) }
+    })
+  }, [list])
+  const scrollRef = useRef<HTMLElement>(null)
+  const moreRef = useRef<HTMLButtonElement>(null)
+
+  // 新的结果集（搜索/分类/打开歌单）到来时回到顶部并从第一页重新开始
+  useEffect(() => {
+    if (scrollRef.current) scrollRef.current.scrollTop = 0
+    setPage(p => (p.list === list ? p : { list, shown: PAGE_SIZE }))
+  }, [list])
+
+  // 滚动到哨兵附近自动加载下一页，覆盖滚动容器与视口两种根
+  useEffect(() => {
+    if (!list || list.length <= shown) return
+    const el = moreRef.current
+    if (!el || typeof IntersectionObserver === 'undefined') return
+    const io = new IntersectionObserver(entries => {
+      if (entries.some(e => e.isIntersecting)) loadMore()
+    }, { rootMargin: '360px' })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [list, shown, loadMore])
+
+  const visible = list ? list.slice(0, shown) : []
+  const remaining = list ? list.length - visible.length : 0
+
   return (
     <section className="xlv-view">
       <header className="xlv-top">
@@ -56,8 +95,8 @@ export function HomeScreen(p: HomeProps) {
         </div>
       </header>
 
-      <main className="xlv-scroll">
-        {p.results === null ? (
+      <main className="xlv-scroll" ref={scrollRef}>
+        {list === null ? (
           <>
             <div className="xlv-section">每日推荐<span>每天换一批 · DSD 专辑</span>
               <GlassButton className="xlv-btn small" onClick={p.onBumpDaily}>↻ 换一批</GlassButton>
@@ -92,14 +131,21 @@ export function HomeScreen(p: HomeProps) {
           </>
         ) : (
           <>
-            <div className="xlv-resulthead">{p.resultsTitle} · {p.results.length} 条</div>
-            {p.results.length === 0 && <div className="xlv-hint">没找到，换个词试试（可拼音）</div>}
-            {p.results.map((h, i) => (
+            <div className="xlv-resulthead">{p.resultsTitle} · {list.length} 条</div>
+            {list.length === 0 && <div className="xlv-hint">没找到，换个词试试（可拼音）</div>}
+            {visible.map((h, i) => (
               <ResultCard key={h.kind + ':' + h.index + ':' + i} index={ix} hit={h} onDownload={p.onDownload} notify={p.notify} />
             ))}
+            {remaining > 0 && (
+              <button ref={moreRef} className="xlv-btn xlv-more" onClick={loadMore}>
+                显示更多（还有 {remaining} 条）
+              </button>
+            )}
           </>
         )}
       </main>
     </section>
   )
 }
+
+export const HomeScreen = memo(HomeScreenInner)

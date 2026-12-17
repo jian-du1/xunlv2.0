@@ -4,8 +4,8 @@ import { clearAuth, isLoggedIn, readAuth, writeAuth } from '../core/auth'
 import { buildCrawledIndex, crawlShare, parseShareLink } from '../core/crawl'
 import { deleteExternalLibrary, saveExternalLibrary } from '../core/library'
 import { bridge, hasNative } from '../core/native'
-import { parseColor, saveTheme, THEME_PRESETS, DEFAULT_THEME, type Theme } from '../core/theme'
-import type { LibraryIndex, LibraryMeta } from '../core/types'
+import { parseColor, saveTheme, THEME_PRESETS, DEFAULT_THEME } from '../core/theme'
+import type { LibraryIndex, LibraryMeta, Theme } from '../core/types'
 import { GlassButton, GlassDiv } from '../ui/Glass'
 
 export type SettingsView = 'menu' | 'sources' | 'ai' | 'theme' | 'update' | 'about'
@@ -114,7 +114,7 @@ function SourcesView(p: SettingsProps & { onView?: unknown }) {
       const libName = name.trim() || ('分享 ' + linkId)
       const idx = buildCrawledIndex(raw, p.index ? { pinyin: p.index.pinyin, t2s: p.index.t2s } : { pinyin: {}, t2s: {} })
       const lid = 'lib_' + linkId
-      const ok = saveExternalLibrary(lid, libName, idx)
+      const ok = saveExternalLibrary(lid, libName, linkId, idx)
       setProg(ok ? `完成：${raw.files.length} 个文件 / ${raw.dirs.length} 个目录` : '保存失败（可能空间不足）')
       if (ok) {
         p.onRefreshLibs()
@@ -266,7 +266,6 @@ function ThemeView(p: SettingsProps) {
         <GlassButton className="xlv-btn primary" onClick={p.onPickWallpaper}>选择图片</GlassButton>
         <GlassButton className="xlv-btn" onClick={p.onClearWallpaper}>清除背景</GlassButton>
       </div>
-      {p.onView && null}
     </>
   )
 }

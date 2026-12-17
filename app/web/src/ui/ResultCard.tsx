@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { memo, useMemo, useState } from 'react'
 import { fmtSize } from '../core/data'
 import { GlassButton, GlassDiv } from './Glass'
 import type { Hit, LibraryIndex } from '../core/types'
@@ -10,7 +10,9 @@ function copy(text: string, notify: (msg: string, err?: boolean) => void) {
   )
 }
 
-export function ResultCard({ index, hit, why, onDownload, notify }: {
+const DIR_PAGE = 60
+
+function ResultCardInner({ index, hit, why, onDownload, notify }: {
   index: LibraryIndex
   hit: Hit
   why?: string
@@ -18,6 +20,7 @@ export function ResultCard({ index, hit, why, onDownload, notify }: {
   notify: (msg: string, err?: boolean) => void
 }) {
   const [dirOpen, setDirOpen] = useState(false)
+  const [dirShown, setDirShown] = useState(DIR_PAGE)
 
   const dirFiles = useMemo(() => {
     if (!dirOpen || hit.kind !== 'dir') return []
@@ -83,7 +86,7 @@ export function ResultCard({ index, hit, why, onDownload, notify }: {
       {dirOpen && (
         <div className="xlv-sub">
           {dirFiles.length === 0 && <div className="xlv-hint">目录为空</div>}
-          {dirFiles.map(i => {
+          {dirFiles.slice(0, dirShown).map(i => {
             const f = index.files[i]
             return (
               <div className="xlv-subrow" key={i}>
@@ -93,8 +96,15 @@ export function ResultCard({ index, hit, why, onDownload, notify }: {
               </div>
             )
           })}
+          {dirFiles.length > dirShown && (
+            <button className="xlv-btn xlv-more" onClick={() => setDirShown(n => n + DIR_PAGE)}>
+              显示更多（还有 {dirFiles.length - dirShown} 条）
+            </button>
+          )}
         </div>
       )}
     </GlassDiv>
   )
 }
+
+export const ResultCard = memo(ResultCardInner)

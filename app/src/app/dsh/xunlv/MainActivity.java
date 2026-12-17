@@ -28,6 +28,13 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        // 键盘弹出时保持 WebView 尺寸与位置不变（背景图、底部 tab 不被顶上去），
+        // 由输入法直接覆盖底部；Android 11+ 用 adjustNothing，旧系统退回 adjustPan。
+        if (android.os.Build.VERSION.SDK_INT >= 30) {
+            getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING);
+        } else {
+            getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_PAN);
+        }
         requestWindowFeature(Window.FEATURE_NO_TITLE);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         getWindow().setBackgroundDrawableResource(android.R.color.black);

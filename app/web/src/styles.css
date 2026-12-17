@@ -23,7 +23,7 @@ button { font-family: inherit; }
 .xlv-pager { position: relative; z-index: 2; display: flex; width: 300vw; height: 100%;
   transition: transform .26s cubic-bezier(.22,.61,.36,1); will-change: transform; touch-action: pan-y; }
 .xlv-view { flex: 0 0 auto; width: 100vw; height: 100%; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
-.xlv-scroll { flex: 1; min-height: 0; overflow-y: auto; overflow-x: clip; overscroll-behavior-x: none; -webkit-overflow-scrolling: touch; touch-action: pan-y; padding: 14px 14px 112px; }
+.xlv-scroll { flex: 1; min-height: 0; overflow-y: auto; overflow-x: clip; overscroll-behavior-x: none; -webkit-overflow-scrolling: touch; touch-action: pan-y; padding: 14px 14px calc(112px + var(--xlv-ime-inset, 0px)); }
 
 /* 底部 tab（三等分） */
 .xlv-tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 12; display: flex; justify-content: center;
@@ -105,6 +105,7 @@ button { font-family: inherit; }
 .xlv-subrow:last-child { border-bottom: 0; }
 .xlv-subname { flex: 1; min-width: 0; font-size: 12.5px; word-break: break-all; }
 .xlv-submeta { white-space: nowrap; font-size: 10.5px; color: var(--xlv-dim); }
+.xlv-more { display: block; width: 100%; margin: 4px 0 10px; text-align: center; }
 
 /* 分类弹层 */
 .xlv-sheetwrap { position: fixed; inset: 0; z-index: 40; display: flex; justify-content: center; align-items: flex-start;

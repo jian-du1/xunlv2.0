@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { GlassLayer } from './components/liquid-glass/glass-layer'
 import { isLoggedIn, readAuth } from './core/auth'
 import { applyTheme, loadTheme, saveTheme, themeFromImage } from './core/theme'
@@ -7,7 +7,7 @@ import { startDownload } from './core/download'
 import { bumpDaily, dailyCounter, dailyPicks, playlists as buildPlaylists } from './core/home'
 import { BUILTIN_ID, listLibraries, loadBuiltinIndex, loadExternalLibrary } from './core/library'
 import { bridge, hasNative, initNative, onNative } from './core/native'
-import { search } from './core/search'
+import { search, warmSearch } from './core/search'
 import { readFileAsDataUrl, nativeClearWallpaper, nativePickWallpaper, nativeWallpaperData, shrinkImage } from './core/wallpaper'
 import type { Filter, Hit, LibraryIndex, LibraryMeta, Theme } from './core/types'
 import { AiScreen } from './screens/AiScreen'
@@ -18,6 +18,10 @@ import { CategorySheet } from './ui/CategorySheet'
 const PAGES = ['settings', 'home', 'ai'] as const
 type Tab = typeof PAGES[number]
 const TAB_LABEL: Record<Tab, string> = { settings: '设置', home: '首页', ai: 'AI' }
+/** 内置索引对应的 139 分享 linkID（外部库各自的 linkId 存在 meta 里） */
+const BUILTIN_LINK_ID = '2uETPeEvKcMpi'
+/* 保持引用稳定，父组件重渲染时设置页整棵子树可跳过 */
+const SettingsScreenMemo = memo(SettingsScreen)
 
 export default function App() {
   const [bootState, setBootState] = useState<'loading' | 'ready' | 'error'>('loading')
@@ -25,6 +29,7 @@ export default function App() {
   const [index, setIndex] = useState<LibraryIndex | null>(null)
   const [libId, setLibId] = useState(BUILTIN_ID)
   const [libName, setLibName] = useState('内置库')
+  const [libLinkId, setLibLinkId] = useState(BUILTIN_LINK_ID)
   const [libs, setLibs] = useState<LibraryMeta[]>([])
   const [tab, setTab] = useState<Tab>('home')
   const [settingsView, setSettingsView] = useState<SettingsView>('menu')
@@ -43,6 +48,8 @@ export default function App() {
   const backRef = useRef<() => void>(() => {})
   const stateRef = useRef({ tab, settingsView, sheetOpen, query, results, filter })
   stateRef.current = { tab, settingsView, sheetOpen, query, results, filter }
+  const indexRef = useRef<LibraryIndex | null>(index)
+  indexRef.current = index
 
   const notify = useCallback((msg: string, err?: boolean) => {
     setToast({ msg, err, id: Date.now() })
@@ -66,6 +73,8 @@ export default function App() {
             setIndex(loaded.index)
             setLibId(last)
             setLibName(loaded.meta?.name || last)
+            // 旧版外部库 meta 没有 linkId：用库 id（lib_<linkId>）回退
+            setLibLinkId(loaded.meta?.linkId || (last.startsWith('lib_') ? last.slice(4) : ''))
           }
         }
         const wp = hasNative() ? nativeWallpaperData() : (localStorage.getItem('xunlv_bg') || '')
@@ -81,6 +90,51 @@ export default function App() {
   }, [])
 
   useEffect(() => { applyTheme(theme) }, [theme])
+
+  /* IME 覆盖视口时只滚动当前内容面板，让焦点输入框露出；背景与底部 tab 保持固定。 */
+  useEffect(() => {
+    const vv = window.visualViewport
+    let frame = 0
+    let adjusted: HTMLElement | null = null
+    const restorePadding = () => {
+      adjusted?.style.removeProperty('--xlv-ime-inset')
+      adjusted = null
+    }
+    const revealFocusedInput = () => {
+      const active = document.activeElement
+      const scroll = active instanceof HTMLElement && active.matches('input,textarea')
+        ? active.closest<HTMLElement>('.xlv-scroll')
+        : null
+      if (!scroll) { restorePadding(); return }
+
+      const top = vv?.offsetTop || 0
+      const bottom = top + (vv?.height || window.innerHeight)
+      const inset = Math.max(0, window.innerHeight - bottom)
+      if (adjusted && adjusted !== scroll) restorePadding()
+      adjusted = scroll
+      if (inset < 80) { restorePadding(); return }
+
+      // 给滚动容器留出键盘高度，末尾输入框也能滚到键盘上方。
+      scroll.style.setProperty('--xlv-ime-inset', `${Math.ceil(inset)}px`)
+      const rect = active!.getBoundingClientRect()
+      const visibleTop = top + 12
+      const visibleBottom = bottom - 20
+      if (rect.bottom > visibleBottom) scroll.scrollTop += rect.bottom - visibleBottom
+      else if (rect.top < visibleTop) scroll.scrollTop -= visibleTop - rect.top
+    }
+    const scheduleReveal = () => {
+      if (frame) cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(() => { frame = 0; revealFocusedInput() })
+    }
+    document.addEventListener('focusin', scheduleReveal)
+    vv?.addEventListener('resize', scheduleReveal)
+    return () => {
+      document.removeEventListener('focusin', scheduleReveal)
+      vv?.removeEventListener('resize', scheduleReveal)
+      if (frame) cancelAnimationFrame(frame)
+      restorePadding()
+    }
+  }, [])
 
   useEffect(() => {
     if (!toast) return
@@ -135,6 +189,12 @@ export default function App() {
     return () => clearTimeout(id)
   }, [query, filter, index, runSearch])
 
+  /* ---- 空闲时预构建拼音缓存，避免第一次拼音搜索卡主线程 ---- */
+  useEffect(() => {
+    if (!index) return
+    return warmSearch(index)
+  }, [index])
+
   /* ---- 首页数据 ---- */
   const daily = useMemo(() => (index ? dailyPicks(index, dayCounter) : []), [index, dayCounter])
   const listPlaylists = useMemo(() => (index ? buildPlaylists(index) : []), [index])
@@ -158,16 +218,17 @@ export default function App() {
   useEffect(() => { bridge()?.backHandler?.(needBack) }, [needBack])
 
   /* ---- 库切换 ---- */
-  const switchLib = async (id: string, name?: string) => {
+  const switchLib = useCallback(async (id: string, name?: string) => {
     try {
       if (id === BUILTIN_ID) {
         const ix = await loadBuiltinIndex()
-        setIndex(ix); setLibId(BUILTIN_ID); setLibName('内置库')
+        setIndex(ix); setLibId(BUILTIN_ID); setLibName('内置库'); setLibLinkId(BUILTIN_LINK_ID)
       } else {
-        const base = index || await loadBuiltinIndex()
+        const base = indexRef.current || await loadBuiltinIndex()
         const loaded = loadExternalLibrary(id, base)
         if (!loaded) { notify('音源库读取失败', true); return }
         setIndex(loaded.index); setLibId(id); setLibName(loaded.meta?.name || name || id)
+        setLibLinkId(loaded.meta?.linkId || (id.startsWith('lib_') ? id.slice(4) : ''))
       }
       localStorage.setItem('xunlv_lib', id)
       setQuery(''); setFilter(emptyFilter()); setResults(null)
@@ -176,27 +237,28 @@ export default function App() {
     } catch (e) {
       notify('切换失败：' + (e instanceof Error ? e.message : String(e)), true)
     }
-  }
+  }, [notify])
 
-  const handleDeleted = async (id: string) => {
+  const handleDeleted = useCallback(async (id: string) => {
     if (id === libId) await switchLib(BUILTIN_ID)
-  }
+  }, [libId, switchLib])
 
   /* ---- 下载 ---- */
-  const download = async (fileIdx: number) => {
-    if (!index) return
+  const download = useCallback(async (fileIdx: number) => {
+    const ix = indexRef.current
+    if (!ix) return
     if (!hasNative()) { notify('浏览器版不支持下载', true); return }
     if (!isLoggedIn(readAuth())) notify('未登录，下载可能失败（可在设置里填凭证）', true)
     try {
-      await startDownload(index, fileIdx)
+      await startDownload(ix, fileIdx, libLinkId)
       notify('已开始下载')
     } catch (e) {
       notify('下载失败：' + (e instanceof Error ? e.message : String(e)), true)
     }
-  }
+  }, [notify, libLinkId])
 
   /* ---- 背景图 ---- */
-  const pickWallpaper = () => {
+  const pickWallpaper = useCallback(() => {
     if (hasNative()) { nativePickWallpaper(); return }
     const input = document.createElement('input')
     input.type = 'file'
@@ -217,22 +279,37 @@ export default function App() {
       }
     }
     input.click()
-  }
-  const clearWallpaper = () => {
+  }, [notify])
+  const clearWallpaper = useCallback(() => {
     if (hasNative()) nativeClearWallpaper()
     else localStorage.removeItem('xunlv_bg')
     setWallpaper('')
     notify('已清除背景')
-  }
+  }, [notify])
 
-  const changeTheme = (t: Theme) => { saveTheme(t); setTheme(t) }
+  const changeTheme = useCallback((t: Theme) => { saveTheme(t); setTheme(t) }, [])
 
   /* ---- 翻页 ---- */
-  const goTab = (t: Tab) => {
+  const goTab = useCallback((t: Tab) => {
     setTab(t)
     if (t === 'settings') setSettingsView('menu')
-  }
+  }, [])
   const tabIndex = PAGES.indexOf(tab)
+
+  /* ---- 隐藏页移出无障碍树与焦点顺序（三页始终在 DOM 里） ---- */
+  useEffect(() => {
+    const root = pagerRef.current
+    if (!root) return
+    Array.from(root.children).forEach((el, i) => {
+      if (i === tabIndex) {
+        el.removeAttribute('aria-hidden')
+        el.removeAttribute('inert')
+      } else {
+        el.setAttribute('aria-hidden', 'true')
+        el.setAttribute('inert', '')
+      }
+    })
+  }, [tab, bootState])
 
   const onTouchStart = (e: React.TouchEvent) => {
     const el = e.target as HTMLElement
@@ -313,6 +390,28 @@ export default function App() {
     return names.join(' · ')
   }, [filter])
 
+  /* ---- 传给子页面的稳定回调（配合 React.memo 避免整树重渲染） ---- */
+  const onOpenFilter = useCallback(() => setSheetOpen(true), [])
+  const onClearFilter = useCallback(() => {
+    setFilter(emptyFilter())
+    runSearch(stateRef.current.query, emptyFilter(), indexRef.current)
+  }, [runSearch])
+  const onBackHome = useCallback(() => {
+    setQuery(''); setFilter(emptyFilter()); setResults(null)
+  }, [])
+  const onOpenSettings = useCallback(() => goTab('settings'), [goTab])
+  const onOpenAI = useCallback(() => goTab('ai'), [goTab])
+  const onSearchNow = useCallback(() => {
+    const s = stateRef.current
+    runSearch(s.query, s.filter, indexRef.current)
+  }, [runSearch])
+  const onOpenList = useCallback((title: string, hits: Hit[]) => {
+    setResults(hits)
+    setResultsTitle(title)
+  }, [])
+  const onBumpDaily = useCallback(() => setDayCounter(1 + bumpDaily()), [])
+  const onRefreshLibs = useCallback(() => setLibs(listLibraries()), [])
+
   if (bootState === 'loading') {
     return (
       <div className="xlv-splash">
@@ -346,14 +445,14 @@ export default function App() {
         onTouchEnd={onTouchEnd}
         onTouchCancel={onDisposeDrag}
       >
-        <SettingsScreen
+        <SettingsScreenMemo
           view={settingsView}
           onView={setSettingsView}
           index={index}
           libId={libId}
           libName={libName}
           libs={libs}
-          onRefreshLibs={() => setLibs(listLibraries())}
+          onRefreshLibs={onRefreshLibs}
           onSwitchLib={switchLib}
           onLibDeleted={handleDeleted}
           theme={theme}
@@ -370,19 +469,16 @@ export default function App() {
           resultsTitle={resultsTitle}
           filterActive={filterActive(filter)}
           filterNames={filterNames}
-          onOpenFilter={() => setSheetOpen(true)}
-          onClearFilter={() => { setFilter(emptyFilter()); runSearch(query, emptyFilter(), index) }}
-          onOpenAI={() => goTab('ai')}
-          onBack={() => { setQuery(''); setFilter(emptyFilter()); setResults(null) }}
-          onOpenSettings={() => goTab('settings')}
-          onSearchNow={() => runSearch(query, filter, index)}
+          onOpenFilter={onOpenFilter}
+          onClearFilter={onClearFilter}
+          onOpenAI={onOpenAI}
+          onBack={onBackHome}
+          onOpenSettings={onOpenSettings}
+          onSearchNow={onSearchNow}
           onDownload={download}
-          onOpenList={(title, hits) => {
-            setResults(hits)
-            setResultsTitle(title)
-          }}
+          onOpenList={onOpenList}
           daily={daily}
-          onBumpDaily={() => setDayCounter(1 + bumpDaily())}
+          onBumpDaily={onBumpDaily}
           playlists={listPlaylists}
           loggedIn={isLoggedIn(readAuth())}
           notify={notify}

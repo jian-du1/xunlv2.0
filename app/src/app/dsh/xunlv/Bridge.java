@@ -67,13 +67,13 @@ public final class Bridge {
     }
 
     @JavascriptInterface
-    public void download(final String id, final String path, final String name) {
+    public void download(final String id, final String path, final String name, final String linkId) {
         pool.execute(new Runnable() {
             @Override
             public void run() {
                 String event;
                 try {
-                    String url = Net.resolveDownload(host, path);
+                    String url = Net.resolveDownload(host, path, linkId);
                     enqueue(url, name);
                     event = XlvJson.obj("id", XlvJson.q(id), "ok", "true", "url", XlvJson.q(url));
                 } catch (Throwable t) {
@@ -144,8 +144,8 @@ public final class Bridge {
     }
 
     @JavascriptInterface
-    public boolean saveLib(String id, String name, int files, int dirs, String json) {
-        return LibraryStore.save(host, id, name, files, dirs, json);
+    public boolean saveLib(String id, String name, int files, int dirs, String linkId, String json) {
+        return LibraryStore.save(host, id, name, files, dirs, linkId, json);
     }
 
     @JavascriptInterface

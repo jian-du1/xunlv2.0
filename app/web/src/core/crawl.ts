@@ -6,10 +6,10 @@ import type { DirRec, FileRec, RawIndex } from './types'
 
 export function parseShareLink(text: string): string {
   const t = (text || '').trim()
-  const m = t.match(/[#/]w\/i\/([A-Za-z0-9_-]+)/) || t.match(/[?&]linkID=([A-Za-z0-9_-]+)/)
-  if (m) return m[1]
-  const m2 = t.match(/([A-Za-z0-9_-]{8,32})/)
-  return m2 ? m2[1] : ''
+  if (/^[A-Za-z0-9_-]{8,64}$/.test(t)) return t
+  const m = t.match(/(?:#|\/)w\/i\/([A-Za-z0-9_-]{8,64})(?:[/?&#]|$)/i)
+    || t.match(/[?&]linkID=([A-Za-z0-9_-]{8,64})(?:[&#]|$)/i)
+  return m ? m[1] : ''
 }
 
 interface DirData {
@@ -17,11 +17,11 @@ interface DirData {
   coLst?: any[]
 }
 
-async function fetchDir(pCa: string, account: string, linkId: string, passwd: string): Promise<DirData> {
+async function fetchDir(pCa: string, account: string, linkId: string, passwd: string, page = 1): Promise<DirData> {
   const body = JSON.stringify({
     getOutLinkInfoReq: {
       account, linkID: linkId, passwd: passwd || '', caSrt: 0, coSrt: 0, srtDr: 1,
-      bNum: 1, pCaID: pCa, eNum: 200,
+      bNum: 1 + (page - 1) * 200, pCaID: pCa, eNum: page * 200,
     },
   })
   const text = await cloudApi('/richlifeApp/devapp/IOutLink/getOutLinkInfoV6', body)
@@ -35,6 +35,18 @@ async function fetchDir(pCa: string, account: string, linkId: string, passwd: st
   return j.data || {}
 }
 
+async function fetchAllDir(pCa: string, account: string, linkId: string, passwd: string): Promise<DirData> {
+  const all: DirData = { caLst: [], coLst: [] }
+  for (let page = 1; ; page++) {
+    const data = await fetchDir(pCa, account, linkId, passwd, page)
+    const dirs = data.caLst || []
+    const files = data.coLst || []
+    all.caLst!.push(...dirs)
+    all.coLst!.push(...files)
+    if (dirs.length < 200 && files.length < 200) return all
+  }
+}
+
 interface QueueItem {
   pca: string
   path: string
@@ -44,34 +56,34 @@ interface QueueItem {
 export async function crawlShare(linkId: string, pwd: string, onProgress?: (done: number, total: number) => void): Promise<RawIndex> {
   const account = accountOf(readAuth())
   if (!account) throw new Error('需要登录凭证才能爬取')
-  const dirs: DirRec[] = []
+  const dirs: DirRec[] = [['根目录', 'root', -1]]
   const files: FileRec[] = []
-  const byPath = new Map<string, number>()
-  let level: QueueItem[] = [{ pca: 'root', path: '', parent: -1 }]
+  let level: QueueItem[] = [{ pca: 'root', path: '', parent: 0 }]
   let processed = 0
   let total = 0
   while (level.length) {
     total += level.length
     const next: QueueItem[] = []
-    for (const item of level) {
-      const data = await fetchDir(item.pca, account, linkId, pwd)
+    const results: Array<{ item: QueueItem; data: DirData }> = new Array(level.length)
+    let cursor = 0
+    await Promise.all(Array.from({ length: Math.min(4, level.length) }, async () => {
+      while (cursor < level.length) {
+        const i = cursor++
+        results[i] = { item: level[i], data: await fetchAllDir(level[i].pca, account, linkId, pwd) }
+      }
+    }))
+    for (const { item, data } of results) {
       for (const ca of data.caLst || []) {
         const name = String(ca.caName || '')
         const path = item.path + '/' + name
-        byPath.set(path, dirs.length)
         dirs.push([name, String(ca.caID || ''), item.parent])
         next.push({ pca: String(ca.caID || ''), path, parent: dirs.length - 1 })
       }
-      if (item.path !== '') {
-        const dirIdx = byPath.get(item.path)
-        if (dirIdx !== undefined) {
-          for (const co of data.coLst || []) {
-            files.push([
-              String(co.coName || ''), dirIdx, parseInt(co.coSize || 0, 10),
-              String(co.coSuffix || '').toLowerCase(), String(co.coID || ''), 0,
-            ])
-          }
-        }
+      for (const co of data.coLst || []) {
+        files.push([
+          String(co.coName || ''), item.parent, parseInt(co.coSize || 0, 10),
+          String(co.coSuffix || '').toLowerCase(), String(co.coID || ''), 0,
+        ])
       }
       processed++
       if (onProgress) onProgress(processed, total)

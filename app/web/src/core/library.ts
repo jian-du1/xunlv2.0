@@ -6,10 +6,25 @@ import type { LibraryIndex, LibraryMeta, RawIndex } from './types'
 export const BUILTIN_ID = 'builtin'
 export const BUILTIN_NAME = '内置库'
 
-export async function loadBuiltinIndex(): Promise<LibraryIndex> {
-  const res = await fetch('data.json', { cache: 'no-store' })
-  if (!res.ok) throw new Error('索引加载失败（HTTP ' + res.status + '）')
-  return buildIndex(await res.json() as RawIndex)
+let builtinIndex: LibraryIndex | null = null
+let builtinLoading: Promise<LibraryIndex> | null = null
+
+/** 内置索引只加载/解析一次，之后切回内置库直接复用（失败时允许重试） */
+export function loadBuiltinIndex(): Promise<LibraryIndex> {
+  if (builtinIndex) return Promise.resolve(builtinIndex)
+  if (!builtinLoading) {
+    builtinLoading = (async () => {
+      const res = await fetch('data.json', { cache: 'no-store' })
+      if (!res.ok) throw new Error('索引加载失败（HTTP ' + res.status + '）')
+      const ix = buildIndex(await res.json() as RawIndex)
+      builtinIndex = ix
+      return ix
+    })().catch(e => {
+      builtinLoading = null
+      throw e
+    })
+  }
+  return builtinLoading
 }
 
 export function listLibraries(): LibraryMeta[] {
@@ -23,6 +38,7 @@ export function listLibraries(): LibraryMeta[] {
       .map(x => ({
         id: String(x.id), name: String(x.name || x.id),
         files: Number(x.files || 0), dirs: Number(x.dirs || 0), ts: Number(x.ts || 0),
+        linkId: String(x.linkId || ''),
       }))
   } catch {
     return []
@@ -66,14 +82,14 @@ export function loadExternalLibrary(id: string, base: LibraryIndex): { index: Li
   return { index, meta: unpacked.meta }
 }
 
-export function saveExternalLibrary(id: string, name: string, index: LibraryIndex): boolean {
+export function saveExternalLibrary(id: string, name: string, linkId: string, index: LibraryIndex): boolean {
   const b = bridge()
   if (!b) return false
   const payload = {
-    meta: { id, name, files: index.files.length, dirs: index.dirs.length, ts: Date.now() },
+    meta: { id, name, linkId, files: index.files.length, dirs: index.dirs.length, ts: Date.now() },
     idx: { dirs: index.dirs, files: index.files, tracks: index.tracks },
   }
-  return !!b.saveLib(id, name, index.files.length, index.dirs.length, JSON.stringify(payload))
+  return !!b.saveLib(id, name, index.files.length, index.dirs.length, linkId, JSON.stringify(payload))
 }
 
 export function deleteExternalLibrary(id: string): boolean {

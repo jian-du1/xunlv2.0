@@ -4,6 +4,7 @@ app/web/node_modules/
 app/assets/
 app/build/
 app/web/public/data.js
+app/web/public/data.json
 app/web/dist/
 __pycache__/
 *.pyc

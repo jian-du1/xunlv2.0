@@ -31,7 +31,16 @@ export function passesFilter(cat: number, filter: Filter): boolean {
   return DIMS.every(k => filter[k].length === 0 || filter[k].includes(d[k]))
 }
 
+/* 同一份 raw 对象只重建一次派生数组（按对象身份缓存，避免不同库误命中） */
+let indexCache = new WeakMap<RawIndex, LibraryIndex>()
+
+export function clearIndexCache(): void {
+  indexCache = new WeakMap<RawIndex, LibraryIndex>()
+}
+
 export function buildIndex(raw: RawIndex): LibraryIndex {
+  const cached = indexCache.get(raw)
+  if (cached) return cached
   const dirs = raw.dirs || []
   const files = raw.files || []
   const tracks = raw.tracks || []
@@ -53,11 +62,13 @@ export function buildIndex(raw: RawIndex): LibraryIndex {
     const d = decodeCat(f[5] || 0)
     for (const k of DIMS) catCount[k][String(d[k])] = (catCount[k][String(d[k])] || 0) + 1
   }
-  return {
+  const built: LibraryIndex = {
     dirs, files, tracks,
     pinyin: raw.pinyin || {}, t2s: raw.t2s || {},
     dirPath, dirCount, catCount,
   }
+  indexCache.set(raw, built)
+  return built
 }
 
 /** 分类浏览：只按分类列文件，同专辑相邻，最多 limit 条 */

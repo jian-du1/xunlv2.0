@@ -43,7 +43,7 @@ final class LibraryStore {
         }
     }
 
-    static boolean save(Context c, String id, String name, int files, int dirs, String json) {
+    static boolean save(Context c, String id, String name, int files, int dirs, String linkId, String json) {
         try {
             byte[] bytes = json.getBytes(StandardCharsets.UTF_8);
             File tmp = new File(dir(c), safeId(id) + ".tmp");
@@ -58,6 +58,7 @@ final class LibraryStore {
                     "name", XlvJson.q(name == null ? id : name),
                     "files", String.valueOf(files),
                     "dirs", String.valueOf(dirs),
+                    "linkId", XlvJson.q(linkId == null ? "" : linkId),
                     "ts", String.valueOf(System.currentTimeMillis()));
             try (FileOutputStream mo = new FileOutputStream(metaFile(c, id))) {
                 mo.write(meta.getBytes(StandardCharsets.UTF_8));
@@ -106,12 +107,14 @@ final class LibraryStore {
                             String fc = XlvJson.field(data, "files");
                             String dc = XlvJson.field(data, "dirs");
                             String ts = XlvJson.field(data, "ts");
+                            String linkId = XlvJson.field(data, "linkId");
                             meta = XlvJson.obj(
                                     "id", XlvJson.q(id),
                                     "name", XlvJson.q(nm == null ? id : nm),
                                     "files", fc == null ? "0" : fc,
                                     "dirs", dc == null ? "0" : dc,
-                                    "ts", ts == null ? "0" : ts);
+                                    "ts", ts == null ? "0" : ts,
+                                    "linkId", XlvJson.q(linkId == null ? "" : linkId));
                             try (FileOutputStream mo = new FileOutputStream(mf)) {
                                 mo.write(meta.getBytes(StandardCharsets.UTF_8));
                             }

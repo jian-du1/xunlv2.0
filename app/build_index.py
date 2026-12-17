@@ -110,7 +110,10 @@ def main():
     }
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     text = json.dumps(payload, ensure_ascii=False, separators=(',', ':'))
-    open(OUT, 'w', encoding='utf-8').write(text)
+    tmp = OUT + '.tmp'
+    with open(tmp, 'w', encoding='utf-8') as f:
+        f.write(text)
+    os.replace(tmp, OUT)
     print('index: %d dirs, %d files, %d tracks, %.2f MB'
           % (len(dirs), len(files), len(tracks), len(text) / 1048576))
 

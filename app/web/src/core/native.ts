@@ -5,7 +5,7 @@ export interface NativeBridge {
   info(): string
   http(id: string, url: string, headers: string, body: string): void
   api(id: string, path: string, body: string): void
-  download(id: string, path: string, name: string): void
+  download(id: string, path: string, name: string, linkId: string): void
   auth(): string
   setAuth(text: string): void
   clearAuth(): void
@@ -14,7 +14,7 @@ export interface NativeBridge {
   diag(): string
   libs(): string
   lib(id: string): string
-  saveLib(id: string, name: string, files: number, dirs: number, json: string): boolean
+  saveLib(id: string, name: string, files: number, dirs: number, linkId: string, json: string): boolean
   delLib(id: string): boolean
   pickWallpaper(): void
   hasWallpaper(): boolean
@@ -90,6 +90,6 @@ export function cloudApi(path: string, body: string): Promise<string> {
   return call('api', id => bridge()!.api(id, path, body)).then(d => d.body as string)
 }
 
-export function nativeDownload(path: string, name: string): Promise<{ url: string }> {
-  return call('download', id => bridge()!.download(id, path, name)) as Promise<{ url: string }>
+export function nativeDownload(path: string, name: string, linkId: string): Promise<{ url: string }> {
+  return call('download', id => bridge()!.download(id, path, name, linkId)) as Promise<{ url: string }>
 }

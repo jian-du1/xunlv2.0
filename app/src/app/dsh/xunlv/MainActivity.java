@@ -24,6 +24,7 @@ public class MainActivity extends Activity {
 
     WebView web;
     volatile boolean webBack = false;
+    private int lastImeCss = -1;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -82,6 +83,7 @@ public class MainActivity extends Activity {
             w.addJavascriptInterface(new Bridge(this), "XunLv");
             web = w;
             setContentView(w);
+            installImeWatcher(getWindow().getDecorView());
             w.loadUrl(ORIGIN);
         } catch (Throwable t) {
             Toast.makeText(this, "无法启动：" + t, Toast.LENGTH_LONG).show();
@@ -92,7 +94,78 @@ public class MainActivity extends Activity {
         Window win = getWindow();
         win.setFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN,
                 WindowManager.LayoutParams.FLAG_FULLSCREEN);
-        win.getDecorView().setSystemUiVisibility(0x2 | 0x4 | 0x1000);
+        // 让内容铺进刘海/挖孔区域（API 28+ 的 layoutInDisplayCutoutMode = SHORT_EDGES）
+        try {
+            WindowManager.LayoutParams lp = win.getAttributes();
+            java.lang.reflect.Field f = lp.getClass().getField("layoutInDisplayCutoutMode");
+            f.setInt(lp, 1);
+            win.setAttributes(lp);
+        } catch (Throwable ignored) {
+        }
+        // Android 11+ 关闭 decor 的系统栏留白，内容真正全屏
+        try {
+            java.lang.reflect.Method m = Window.class.getMethod("setDecorFitsSystemWindows", boolean.class);
+            m.invoke(win, false);
+        } catch (Throwable ignored) {
+        }
+        // HIDE_NAVIGATION | FULLSCREEN | LAYOUT_STABLE | LAYOUT_HIDE_NAVIGATION
+        // | LAYOUT_FULLSCREEN | IMMERSIVE_STICKY
+        win.getDecorView().setSystemUiVisibility(
+                0x2 | 0x4 | 0x100 | 0x200 | 0x400 | 0x1000);
+    }
+
+    /** 键盘弹起高度（CSS px）汇报给网页，让设置弹层/输入框收缩避让。 */
+    private void reportIme(int imePx) {
+        float density = getResources().getDisplayMetrics().density;
+        if (density <= 0) density = 1f;
+        int css = Math.round(imePx / density);
+        if (css < 80) css = 0;
+        if (css == lastImeCss) return;
+        lastImeCss = css;
+        if (web != null) Events.send(web, "ime", XlvJson.obj("height", String.valueOf(css)));
+    }
+
+    /**
+     * 监听 WindowInsets 里的 IME 高度（ADJUST_NOTHING 下窗口不变矮，不能靠 resize 判断）。
+     * 旧 android.jar 没有 WindowInsets 类型，这里用反射兼容 API 20+。
+     */
+    private void installImeWatcher(final View target) {
+        try {
+            final Class<?> listenerClass = Class.forName("android.view.View$OnApplyWindowInsetsListener");
+            final Class<?> insetsClass = Class.forName("android.view.WindowInsets");
+            Object listener = java.lang.reflect.Proxy.newProxyInstance(
+                    listenerClass.getClassLoader(), new Class<?>[]{listenerClass},
+                    new java.lang.reflect.InvocationHandler() {
+                        @Override
+                        public Object invoke(Object proxy, java.lang.reflect.Method method, Object[] args) throws Throwable {
+                            if ("onApplyWindowInsets".equals(method.getName()) && args != null && args.length >= 2) {
+                                int imePx = 0;
+                                try {
+                                    Object insets = args[1];
+                                    if (insets != null) {
+                                        try {
+                                            Class<?> typeClass = Class.forName("android.view.WindowInsets$Type");
+                                            int mask = ((Integer) typeClass.getMethod("ime").invoke(null)).intValue();
+                                            Object ib = insetsClass.getMethod("getInsets", int.class)
+                                                    .invoke(insets, Integer.valueOf(mask));
+                                            imePx = ib.getClass().getField("bottom").getInt(ib);
+                                        } catch (Throwable t) {
+                                            imePx = ((Integer) insetsClass.getMethod("getSystemWindowInsetBottom")
+                                                    .invoke(insets)).intValue();
+                                        }
+                                    }
+                                } catch (Throwable ignored) {
+                                }
+                                reportIme(imePx);
+                                return args[1];
+                            }
+                            return null;
+                        }
+                    });
+            java.lang.reflect.Method set = View.class.getMethod("setOnApplyWindowInsetsListener", listenerClass);
+            set.invoke(target, listener);
+        } catch (Throwable ignored) {
+        }
     }
 
     @Override

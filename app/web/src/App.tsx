@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { GlassLayer } from './components/liquid-glass/glass-layer'
+import { GlassTabs, type GlassTabOption } from './components/liquid-glass'
 import { isLoggedIn, readAuth } from './core/auth'
 import { applyTheme, loadTheme, saveTheme, themeFromImage } from './core/theme'
 import { browse, CAT_NAMES, emptyFilter, filterActive, filterHits } from './core/data'
@@ -18,6 +18,7 @@ import { CategorySheet } from './ui/CategorySheet'
 const PAGES = ['settings', 'home', 'ai'] as const
 type Tab = typeof PAGES[number]
 const TAB_LABEL: Record<Tab, string> = { settings: '设置', home: '首页', ai: 'AI' }
+const TAB_OPTIONS: GlassTabOption<Tab>[] = PAGES.map(p => ({ value: p, label: TAB_LABEL[p] }))
 /** 内置索引对应的 139 分享 linkID（外部库各自的 linkId 存在 meta 里） */
 const BUILTIN_LINK_ID = '2uETPeEvKcMpi'
 /* 保持引用稳定，父组件重渲染时设置页整棵子树可跳过 */
@@ -96,29 +97,52 @@ export default function App() {
     const vv = window.visualViewport
     let frame = 0
     let adjusted: HTMLElement | null = null
+    let adjustedPopover: HTMLElement | null = null
+    let nativeInset = 0
     const restorePadding = () => {
       adjusted?.style.removeProperty('--xlv-ime-inset')
       adjusted = null
+      adjustedPopover?.style.removeProperty('--xlv-kb-room')
+      adjustedPopover = null
     }
     const revealFocusedInput = () => {
       const active = document.activeElement
       const scroll = active instanceof HTMLElement && active.matches('input,textarea')
-        ? active.closest<HTMLElement>('.xlv-scroll')
+        ? active.closest<HTMLElement>('.xlv-scroll, .xlv-pop-body')
         : null
-      if (!scroll) { restorePadding(); return }
+      if (!scroll) {
+        document.documentElement.style.removeProperty('--xlv-kb-inset')
+        restorePadding()
+        return
+      }
 
       const top = vv?.offsetTop || 0
-      const bottom = top + (vv?.height || window.innerHeight)
-      const inset = Math.max(0, window.innerHeight - bottom)
+      const vvBottom = top + (vv?.height || window.innerHeight)
+      const vvInset = Math.max(0, window.innerHeight - vvBottom)
+      // 原生 IME 高度（ADJUST_NOTHING 下 visualViewport 不一定变化）与可视视口取较大值
+      const inset = Math.max(nativeInset, vvInset)
+      const kbTop = Math.min(vvBottom, window.innerHeight - inset)
       if (adjusted && adjusted !== scroll) restorePadding()
       adjusted = scroll
-      if (inset < 80) { restorePadding(); return }
+      if (inset < 80) {
+        document.documentElement.style.removeProperty('--xlv-kb-inset')
+        restorePadding()
+        return
+      }
 
-      // 给滚动容器留出键盘高度，末尾输入框也能滚到键盘上方。
+      // 全局记录键盘遮挡高度：弹层高度会收缩到键盘上方，滚动容器也留出底部空间。
+      document.documentElement.style.setProperty('--xlv-kb-inset', `${Math.ceil(inset)}px`)
       scroll.style.setProperty('--xlv-ime-inset', `${Math.ceil(inset)}px`)
+      const popover = scroll.closest<HTMLElement>('.xlv-settings-pop')
+      if (adjustedPopover && adjustedPopover !== popover) adjustedPopover.style.removeProperty('--xlv-kb-room')
+      adjustedPopover = popover
+      if (popover) {
+        const room = Math.max(140, kbTop - popover.getBoundingClientRect().top - 12)
+        popover.style.setProperty('--xlv-kb-room', `${Math.floor(room)}px`)
+      }
       const rect = active!.getBoundingClientRect()
       const visibleTop = top + 12
-      const visibleBottom = bottom - 20
+      const visibleBottom = kbTop - 20
       if (rect.bottom > visibleBottom) scroll.scrollTop += rect.bottom - visibleBottom
       else if (rect.top < visibleTop) scroll.scrollTop -= visibleTop - rect.top
     }
@@ -128,10 +152,16 @@ export default function App() {
     }
     document.addEventListener('focusin', scheduleReveal)
     vv?.addEventListener('resize', scheduleReveal)
+    const offIme = onNative('ime', (data: { height?: number | string }) => {
+      nativeInset = Math.max(0, Number(data && data.height) || 0)
+      scheduleReveal()
+    })
     return () => {
       document.removeEventListener('focusin', scheduleReveal)
       vv?.removeEventListener('resize', scheduleReveal)
+      offIme()
       if (frame) cancelAnimationFrame(frame)
+      document.documentElement.style.removeProperty('--xlv-kb-inset')
       restorePadding()
     }
   }, [])
@@ -244,16 +274,18 @@ export default function App() {
   }, [libId, switchLib])
 
   /* ---- 下载 ---- */
-  const download = useCallback(async (fileIdx: number) => {
+  const download = useCallback(async (fileIdx: number): Promise<boolean> => {
     const ix = indexRef.current
-    if (!ix) return
-    if (!hasNative()) { notify('浏览器版不支持下载', true); return }
+    if (!ix) return false
+    if (!hasNative()) { notify('浏览器版不支持下载', true); return false }
     if (!isLoggedIn(readAuth())) notify('未登录，下载可能失败（可在设置里填凭证）', true)
     try {
       await startDownload(ix, fileIdx, libLinkId)
       notify('已开始下载')
+      return true
     } catch (e) {
       notify('下载失败：' + (e instanceof Error ? e.message : String(e)), true)
+      return false
     }
   }, [notify, libLinkId])
 
@@ -487,12 +519,15 @@ export default function App() {
       </div>
 
       <nav className="xlv-tabbar">
-        <div data-glass-host className="xlv-tabs">
-          <GlassLayer swell={false} pull={false} />
-          {PAGES.map(p => (
-            <button key={p} className={'xlv-tab' + (tab === p ? ' on' : '')} onClick={() => goTab(p)}>{TAB_LABEL[p]}</button>
-          ))}
-        </div>
+        <GlassTabs
+          aria-label="主导航"
+          className="xlv-tabs-glass"
+          size="md"
+          value={tab}
+          onValueChange={goTab}
+          options={TAB_OPTIONS}
+          highlightClassName="xlv-tabs-pill"
+        />
       </nav>
 
       {sheetOpen && (

@@ -1,7 +1,7 @@
-import { memo, useCallback, useEffect, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { fmtSize, albumOf, coverTextOf, coverGradient, shortName } from '../core/data'
 import type { Playlist } from '../core/home'
-import type { Hit, LibraryIndex } from '../core/types'
+import type { DownloadFn, Hit, LibraryIndex } from '../core/types'
 import { GlassButton, GlassDiv } from '../ui/Glass'
 import { ResultCard } from '../ui/ResultCard'
 
@@ -22,7 +22,7 @@ export interface HomeProps {
   onBack: () => void
   onOpenSettings: () => void
   onSearchNow: () => void
-  onDownload: (fileIdx: number) => void
+  onDownload: DownloadFn
   onOpenList: (title: string, hits: Hit[]) => void
   daily: Hit[]
   onBumpDaily: () => void
@@ -46,6 +46,57 @@ function HomeScreenInner(p: HomeProps) {
   }, [list])
   const scrollRef = useRef<HTMLElement>(null)
   const moreRef = useRef<HTMLButtonElement>(null)
+  const viewRef = useRef<HTMLElement>(null)
+  const expandFromRef = useRef<DOMRect | null>(null)
+  /** 点开主页卡片（每日推荐/精选歌单）时记录卡片位置，新结果页从卡片矩形向四周展开铺满屏幕 */
+  const openFrom = (e: React.MouseEvent, title: string, hits: Hit[]) => {
+    expandFromRef.current = (e.currentTarget as HTMLElement).getBoundingClientRect()
+    p.onOpenList(title, hits)
+  }
+
+  useLayoutEffect(() => {
+    const from = expandFromRef.current
+    if (!from || !list) return
+    expandFromRef.current = null
+    const el = viewRef.current
+    if (!el || typeof el.animate !== 'function') return
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const box = el.getBoundingClientRect()
+    const top = Math.max(0, from.top - box.top)
+    const left = Math.max(0, from.left - box.left)
+    const right = Math.max(0, box.right - from.right)
+    const bottom = Math.max(0, box.bottom - from.bottom)
+    // 从卡片矩形向四周展开成矩形铺满屏幕，带弹簧式过冲/回弹（Q弹）与轻微玻璃高光
+    const anim = el.animate(
+      [
+        {
+          clipPath: `inset(${top}px ${right}px ${bottom}px ${left}px round 28px)`,
+          opacity: 0.88, transform: 'scale(.94)',
+          filter: 'brightness(1.12) blur(1px)',
+        },
+        {
+          offset: 0.4,
+          clipPath: 'inset(0px 0px 0px 0px round 16px)',
+          opacity: 1, transform: 'scale(1.06)',
+          filter: 'brightness(1.05) blur(0px)',
+        },
+        {
+          offset: 0.62,
+          clipPath: 'inset(0px 0px 0px 0px round 0px)',
+          transform: 'scale(.97)',
+        },
+        { offset: 0.82, transform: 'scale(1.025)' },
+        {
+          offset: 1,
+          clipPath: 'inset(0px 0px 0px 0px round 0px)',
+          opacity: 1, transform: 'scale(1)',
+          filter: 'none',
+        },
+      ],
+      { duration: 720, easing: 'cubic-bezier(.2,1.5,.4,1)' },
+    )
+    return () => { anim.cancel() }
+  }, [list])
 
   // 新的结果集（搜索/分类/打开歌单）到来时回到顶部并从第一页重新开始
   useEffect(() => {
@@ -69,7 +120,7 @@ function HomeScreenInner(p: HomeProps) {
   const remaining = list ? list.length - visible.length : 0
 
   return (
-    <section className="xlv-view">
+    <section className="xlv-view" ref={viewRef}>
       <header className="xlv-top">
         <h1 className="xlv-brand">寻律 <small>{ix.files.length.toLocaleString()} 首 · {ix.dirs.length.toLocaleString()} 专辑</small></h1>
         <div className="xlv-searchrow">
@@ -78,7 +129,12 @@ function HomeScreenInner(p: HomeProps) {
             <input
               type="search" value={p.query} placeholder="歌名 / 歌手 / 专辑（可拼音）" autoComplete="off" enterKeyHint="search"
               onChange={e => p.onQuery(e.target.value)}
-              onKeyDown={e => { if (e.key === 'Enter') p.onSearchNow() }}
+              onKeyDown={e => {
+                if (e.key === 'Enter') {
+                  expandFromRef.current = e.currentTarget.getBoundingClientRect()
+                  p.onSearchNow()
+                }
+              }}
             />
           </GlassDiv>
           <GlassButton real className="xlv-round" onClick={p.onOpenSettings} aria-label="设置">⚙</GlassButton>
@@ -106,7 +162,7 @@ function HomeScreenInner(p: HomeProps) {
                 const f = ix.files[h.index]
                 const ct = coverTextOf(ix, h.index)
                 return (
-                  <GlassButton className="xlv-tile" key={h.index} onClick={() => p.onOpenList(albumOf(ix, h.index), [h])}>
+                  <GlassButton className="xlv-tile" key={h.index} onClick={(e) => openFrom(e, albumOf(ix, h.index), [h])}>
                     <span className="xlv-cover" style={{ background: coverGradient(ct) }}>{ct}</span>
                     <span className="xlv-tiletitle">{albumOf(ix, h.index)}</span>
                     <span className="xlv-tilesub">{fmtSize(f[2])} · {(f[3] || '').toUpperCase()}</span>
@@ -118,7 +174,7 @@ function HomeScreenInner(p: HomeProps) {
             <div className="xlv-section">精选歌单<span>按类型聚合</span></div>
             <div className="xlv-grid">
               {p.playlists.map(pl => (
-                <GlassButton className="xlv-listtile" key={pl.id} onClick={() => p.onOpenList(pl.title, pl.hits)}>
+                <GlassButton className="xlv-listtile" key={pl.id} onClick={(e) => openFrom(e, pl.title, pl.hits)}>
                   <span className="xlv-cover small" style={{ background: coverGradient(pl.cover) }}>{shortName(pl.cover).slice(0, 4)}</span>
                   <span className="xlv-listmeta">
                     <b>{pl.title}</b>

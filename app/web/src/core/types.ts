@@ -21,6 +21,8 @@ export interface LibraryIndex extends RawIndex {
 }
 
 export type Hit = { kind: 'file' | 'dir' | 'track'; index: number }
+/** 触发下载：true 表示已开始下载，false 表示失败（具体错误已通过 toast 提示）。 */
+export type DownloadFn = (fileIdx: number) => Promise<boolean>
 
 export interface LibraryMeta {
   id: string

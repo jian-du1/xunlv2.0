@@ -1,0 +1,78 @@
+/* 设置二级菜单：Glass-UI GlassPopover 展开面板 */
+/* 设置页滚动内容上下缘淡出，提示还有可滚动内容。 */
+.xlv-pagehead + .xlv-scroll {
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 18px, #000 calc(100% - 20px), transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 18px, #000 calc(100% - 20px), transparent 100%);
+}
+.xlv-group .xlv-strow { height: auto; justify-content: flex-start; border-radius: 0; }
+/* 设置页分组不再透出壁纸，特别是“内置库”卡片。 */
+.xlv-view .xlv-group { background: #0b1017; border-color: rgba(255,255,255,.12); }
+/* 五个设置菜单分开一些距离，各自是独立的玻璃胶囊 */
+.xlv-settings-list { display: flex; flex-direction: column; gap: 12px; margin: 12px 0 4px; }
+.xlv-settings-list .xlv-poprow {
+  height: auto; justify-content: flex-start; border-radius: 26px;
+  padding: 14px 16px; background: rgba(12,17,24,.45);
+  border: 1px solid rgba(255,255,255,.10);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 6px 18px rgba(0,0,0,.18);
+}
+/* 菜单行不要透光玻璃：去掉弹层触发器画布，固定成和二级菜单一致的深色磨砂 */
+.xlv-settings-list .xlv-poprow[data-glass-host] {
+  background: linear-gradient(180deg, rgba(17,23,32,.88), rgba(9,13,19,.92)) !important;
+  border: 1px solid rgba(255,255,255,.10) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 6px 18px rgba(0,0,0,.28) !important;
+  -webkit-backdrop-filter: blur(16px) !important; backdrop-filter: blur(16px) !important;
+}
+.xlv-settings-list .xlv-poprow > canvas { display: none; }
+.xlv-settings-list .xlv-poprow + .xlv-poprow { border-top: 1px solid rgba(255,255,255,.10); }
+.xlv-settings-pop {
+  --xlv-pop-max: min(74vh, 640px, var(--available-height, 74vh));
+  /* 键盘弹起时按弹层当前顶部到键盘上沿的实际空间收缩，避免重复扣除键盘高度。 */
+  --xlv-pop-h: min(var(--xlv-pop-max), var(--xlv-kb-room, 9999px));
+  width: min(92vw, 520px);
+  max-width: none;
+  max-height: var(--xlv-pop-h);
+  padding: 14px;
+  border-radius: 26px;
+  color: var(--xlv-fg);
+  background: #0b1017;
+  border: 1px solid rgba(255,255,255,.12);
+  overflow: hidden;
+}
+.xlv-settings-pop [data-glass-list] {
+  min-height: 0;
+  max-height: calc(var(--xlv-pop-h) - 28px);
+  gap: 8px;
+  overflow: hidden;
+  background: #0b1017;
+  border-radius: 20px;
+}
+.xlv-pop-head {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 2px;
+}
+.xlv-pop-head [role="heading"], .xlv-pop-head h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+.xlv-pop-body {
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 18px, #000 calc(100% - 18px), transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 18px, #000 calc(100% - 18px), transparent 100%);
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: calc(var(--xlv-pop-h) - 84px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  /* 上下渐隐：内容超过窗口高度时滚动边缘淡入淡出；留 16px 内边距让首尾内容完整显示 */
+  padding: 16px 2px 16px;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 16px, #000 calc(100% - 16px), transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 16px, #000 calc(100% - 16px), transparent 100%);
+  touch-action: pan-y;
+}
+.xlv-pop-body .xlv-subhead:first-child { margin-top: 4px; }
+.xlv-pop-body .xlv-group { margin: 8px 0; background: #0b1017; border-color: rgba(255,255,255,.12); }

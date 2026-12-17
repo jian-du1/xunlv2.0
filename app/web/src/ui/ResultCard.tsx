@@ -1,7 +1,21 @@
 import { memo, useMemo, useState } from 'react'
 import { fmtSize } from '../core/data'
 import { GlassButton, GlassDiv } from './Glass'
-import type { Hit, LibraryIndex } from '../core/types'
+import { GlassActionButton } from '../components/liquid-glass'
+import type { DownloadFn, Hit, LibraryIndex } from '../core/types'
+
+function DownloadArrow() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M12 4v15" />
+      <path d="m5 12 7 7 7-7" />
+    </svg>
+  )
+}
+
+async function performDownload(onDownload: DownloadFn, fileIdx: number) {
+  if (!(await onDownload(fileIdx))) throw new Error('下载未能启动')
+}
 
 function copy(text: string, notify: (msg: string, err?: boolean) => void) {
   navigator.clipboard.writeText(text).then(
@@ -16,7 +30,7 @@ function ResultCardInner({ index, hit, why, onDownload, notify }: {
   index: LibraryIndex
   hit: Hit
   why?: string
-  onDownload: (fileIdx: number) => void
+  onDownload: DownloadFn
   notify: (msg: string, err?: boolean) => void
 }) {
   const [dirOpen, setDirOpen] = useState(false)
@@ -43,7 +57,12 @@ function ResultCardInner({ index, hit, why, onDownload, notify }: {
           <span>在整轨镜像里</span>
         </div>
         <div className="xlv-actions">
-          <GlassButton className="xlv-btn primary" onClick={() => onDownload(t[1])}>下载整轨</GlassButton>
+          <GlassActionButton
+            size="lg" material="tinted" className="xlv-download-button" icon={<DownloadArrow />}
+            pendingLabel="正在下载" successLabel="已开始" errorLabel="重试"
+            resetAfter={1800}
+            onAction={() => performDownload(onDownload, t[1])}
+          >下载整轨</GlassActionButton>
           <GlassButton className="xlv-btn" onClick={() => copy(t[0] + ' ｜ 第 ' + t[2] + ' 轨 ｜ ' + (iso ? iso[0] : ''), notify)}>复制曲目信息</GlassButton>
         </div>
         <div className="xlv-folder">{iso ? iso[0] : ''} · {iso ? index.dirPath[iso[1]] : ''}</div>
@@ -64,7 +83,12 @@ function ResultCardInner({ index, hit, why, onDownload, notify }: {
         </div>
         {why !== undefined && <div className="xlv-why">{why}</div>}
         <div className="xlv-actions">
-          <GlassButton className="xlv-btn primary" onClick={() => onDownload(hit.index)}>下载</GlassButton>
+          <GlassActionButton
+            size="lg" material="tinted" className="xlv-download-button" icon={<DownloadArrow />}
+            pendingLabel="正在下载" successLabel="已开始" errorLabel="重试"
+            resetAfter={1800}
+            onAction={() => performDownload(onDownload, hit.index)}
+          >下载</GlassActionButton>
         </div>
         <div className="xlv-folder">{index.dirPath[f[1]]}</div>
       </GlassDiv>
@@ -92,7 +116,12 @@ function ResultCardInner({ index, hit, why, onDownload, notify }: {
               <div className="xlv-subrow" key={i}>
                 <span className="xlv-subname">{f[0]}</span>
                 <span className="xlv-submeta">{(f[3] || '').toUpperCase()} {fmtSize(f[2])}</span>
-                <GlassButton className="xlv-btn small" onClick={() => onDownload(i)}>下载</GlassButton>
+                <GlassActionButton
+                  size="sm" material="tinted" className="xlv-download-button xlv-dl-sm" icon={<DownloadArrow />}
+                  pendingLabel="正在下载" successLabel="已开始" errorLabel="重试"
+                  resetAfter={1800}
+                  onAction={() => performDownload(onDownload, i)}
+                >下载</GlassActionButton>
               </div>
             )
           })}

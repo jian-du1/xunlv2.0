@@ -3,13 +3,13 @@ import {
   buildPrompt, candidateFiles, parsePicks, QUICK_PROMPTS, randomPrompt, readAiConfig,
   requestAi, resolvePicks,
 } from '../core/ai'
-import type { LibraryIndex } from '../core/types'
+import type { DownloadFn, LibraryIndex } from '../core/types'
 import { ResultCard } from '../ui/ResultCard'
 import { GlassButton, GlassDiv } from '../ui/Glass'
 
 function AiScreenInner({ index, onDownload, notify }: {
   index: LibraryIndex | null
-  onDownload: (fileIdx: number) => void
+  onDownload: DownloadFn
   notify: (msg: string, err?: boolean) => void
 }) {
   const [q, setQ] = useState('')

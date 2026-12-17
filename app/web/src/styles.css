@@ -1,4 +1,33 @@
 /* 寻律 2.0 — 全新样式 */
+/* Glass-UI 组件使用 Tailwind 工具类：只引入 theme/utilities，不引入 preflight，避免影响既有样式 */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+/* 只为用到的 Glass-UI 组件生成工具类，避免把整套组件库的类都打进单文件 */
+@source "./components/liquid-glass/glass-tabs.tsx";
+@source "./components/liquid-glass/glass-action-button.tsx";
+@source "./components/liquid-glass/glass-lens.tsx";
+@source "./components/liquid-glass/glass-popover.tsx";
+@source "./components/liquid-glass/glass-popup.tsx";
+@source "./components/liquid-glass/glass-layer.tsx";
+@source "./components/liquid-glass/engine.ts";
+
+/* 下载：直接使用 Glass-UI 的 GlassActionButton（真实 WebGL 玻璃 + 水滴融合动画）。
+   GlassLayer 要求 background-image 为 none 且 border-style 为 none/solid，否则回退为静态 CSS；
+   所以这里必须清零 button 的 UA 边框并用纯色 background-color（不能用渐变）。 */
+.xlv-download-button {
+  border: 0 !important;
+  padding-top: 0;
+  padding-bottom: 0;
+  background-color: #0a6cff;
+  color: #fff;
+  -webkit-appearance: none;
+  appearance: none;
+  -webkit-tap-highlight-color: transparent;
+  box-shadow: 0 6px 18px rgba(10,108,255,.32), inset 0 1px 0 rgba(255,255,255,.28);
+}
+.xlv-download-button svg { stroke-width: 2; }
 :root {
   --xlv-bg: #080b10; --xlv-fg: #e9eff6; --xlv-card: #131a22; --xlv-acc: #5aa9ff;
   --xlv-dim: #7d8794; --xlv-glow: rgba(90,169,255,.18);
@@ -6,6 +35,8 @@
   --xlv-ink: #cfe6ff; --xlv-input: rgba(255,255,255,.06);
 }
 * { box-sizing: border-box; }
+/* 未引入 Tailwind preflight：显式恢复 box-content，避免覆盖 `.box-content` 工具类 */
+.box-content { box-sizing: content-box !important; }
 html, body, #root { height: 100%; }
 html { color-scheme: dark; }
 body {
@@ -23,22 +54,39 @@ button { font-family: inherit; }
 .xlv-pager { position: relative; z-index: 2; display: flex; width: 300vw; height: 100%;
   transition: transform .26s cubic-bezier(.22,.61,.36,1); will-change: transform; touch-action: pan-y; }
 .xlv-view { flex: 0 0 auto; width: 100vw; height: 100%; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
-.xlv-scroll { flex: 1; min-height: 0; overflow-y: auto; overflow-x: clip; overscroll-behavior-x: none; -webkit-overflow-scrolling: touch; touch-action: pan-y; padding: 14px 14px calc(112px + var(--xlv-ime-inset, 0px)); }
+.xlv-scroll { flex: 1; min-height: 0; overflow-y: auto; overflow-x: clip; overscroll-behavior-x: none; -webkit-overflow-scrolling: touch; touch-action: pan-y; padding: 14px 14px calc(112px + env(safe-area-inset-bottom) + var(--xlv-kb-inset, var(--xlv-ime-inset, 0px)));
+  /* 顶部 14px 与 padding-top 等宽：滚出顶部的卡片平滑淡出，不再硬生生截断 */
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 14px);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 14px); }
+@keyframes xlv-window-expand {
+  0% { clip-path: inset(46% 46% round 28px); opacity: .88; transform: scale(.94); filter: brightness(1.12) blur(1px); }
+  40% { clip-path: inset(0 round 16px); opacity: 1; transform: scale(1.06); filter: brightness(1.05); }
+  62% { clip-path: inset(0 round 0); transform: scale(.97); filter: none; }
+  82% { transform: scale(1.025); }
+  100% { clip-path: inset(0 round 0); opacity: 1; transform: scale(1); filter: none; }
+}
 
 /* 底部 tab（三等分） */
 .xlv-tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 12; display: flex; justify-content: center;
   pointer-events: none; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); }
-.xlv-tabs { pointer-events: auto; width: min(100%, 360px); display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px;
-  padding: 4px; border-radius: 999px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12);
+/* 底部 tab：Glass-UI GlassTabs 分段控制（选中镜片滑动，三等分） */
+.xlv-tabs-glass { pointer-events: auto; position: relative; isolation: isolate; width: min(100%, 360px);
+  display: flex; align-items: center; gap: 4px; padding: 4px; border-radius: 999px;
+  background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12);
   box-shadow: 0 10px 30px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.12); }
-.xlv-tab { padding: 10px 0; border: 0; border-radius: 999px; background: transparent; color: rgba(255,255,255,.72);
-  font-size: 14px; font-weight: 500; cursor: pointer; transition: background .18s ease, color .18s ease; }
-.xlv-tab.on { background: rgba(255,255,255,.18); color: #fff; font-weight: 650;
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 4px 12px rgba(0,0,0,.28); }
+.xlv-tabs-glass [role="radio"], .xlv-tabs-glass [role="tab"] {
+  flex: 1 1 0; min-width: 0; height: 42px; padding: 0; margin: 0; border: 0; border-radius: 999px;
+  display: inline-flex; align-items: center; justify-content: center; background: transparent;
+  color: rgba(255,255,255,.72); font-size: 14px; font-weight: 500; cursor: pointer;
+  transition: color .18s ease; }
+.xlv-tabs-glass [role="radio"][aria-checked="true"], .xlv-tabs-glass [role="tab"][aria-checked="true"] {
+  color: #0b0e14; font-weight: 650; }
+.xlv-tabs-pill { background: rgba(255,255,255,.92);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.6), 0 4px 12px rgba(0,0,0,.28); }
 
 /* 顶部 */
-.xlv-top { flex: 0 0 auto; padding: 16px 14px 4px; }
-.xlv-brand { margin: 0 0 11px; font-size: 22px; font-weight: 700; letter-spacing: .6px; display: flex; align-items: center; gap: 8px; }
+.xlv-top { flex: 0 0 auto; padding: calc(8px + env(safe-area-inset-top)) 14px 2px; }
+.xlv-brand { margin: 0 0 8px; font-size: 22px; font-weight: 700; letter-spacing: .6px; display: flex; align-items: center; gap: 8px; }
 .xlv-brand small { font-size: 11.5px; font-weight: 400; color: var(--xlv-dim); }
 .xlv-searchrow { display: flex; align-items: center; gap: 9px; }
 .xlv-search { flex: 1; min-width: 0; display: flex; align-items: center; border-radius: 999px;
@@ -60,7 +108,7 @@ button { font-family: inherit; }
 .xlv-filternow { font-size: 11.5px; color: var(--xlv-dim); white-space: nowrap; }
 
 /* 首页 */
-.xlv-section { display: flex; align-items: baseline; gap: 8px; margin: 18px 0 10px; font-size: 17px; font-weight: 700; }
+.xlv-section { display: flex; align-items: baseline; gap: 8px; margin: 12px 0 8px; font-size: 17px; font-weight: 700; }
 .xlv-section span { font-size: 11px; color: var(--xlv-dim); font-weight: 400; }
 .xlv-section .xlv-btn { margin-left: auto; }
 .xlv-tiles { display: flex; gap: 12px; overflow-x: auto; max-width: 100%; padding-bottom: 8px; touch-action: pan-x; }
@@ -91,7 +139,7 @@ button { font-family: inherit; }
   background: color-mix(in srgb, var(--xlv-acc) 18%, transparent); color: var(--xlv-acc); }
 .xlv-tag.warn { background: rgba(230,181,102,.16); color: #e6b566; }
 .xlv-why { margin-top: 6px; color: #9ec1ff; font-size: 12px; line-height: 1.45; }
-.xlv-actions { display: flex; gap: 8px; margin-top: 10px; }
+.xlv-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .xlv-btn { border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.06); color: var(--xlv-fg);
   border-radius: 11px; padding: 8px 12px; font-size: 12.5px; cursor: pointer; }
 .xlv-btn.primary { background: color-mix(in srgb, var(--xlv-acc) 26%, rgba(10,16,22,.32));
@@ -107,14 +155,19 @@ button { font-family: inherit; }
 .xlv-submeta { white-space: nowrap; font-size: 10.5px; color: var(--xlv-dim); }
 .xlv-more { display: block; width: 100%; margin: 4px 0 10px; text-align: center; }
 
-/* 分类弹层 */
-.xlv-sheetwrap { position: fixed; inset: 0; z-index: 40; display: flex; justify-content: center; align-items: flex-start;
-  padding: calc(20px + env(safe-area-inset-top)) 12px calc(16px + env(safe-area-inset-bottom));
-  background: rgba(3,6,10,.42); overflow: auto; -webkit-overflow-scrolling: touch;
-  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
-.xlv-sheet { width: 100%; max-width: 560px; margin-top: auto; margin-bottom: auto; border-radius: 20px;
-  border: 1px solid rgba(255,255,255,.14); background: rgba(18,24,34,.86); padding: 16px;
-  box-shadow: 0 18px 50px rgba(0,0,0,.6); }
+/* 首页弹层从中心向四边展开为全屏矩形。 */
+.xlv-sheetwrap { position: fixed; inset: 0; z-index: 40; display: flex; justify-content: center; align-items: stretch;
+  padding: 0; background: rgba(3,6,10,.52); overflow: hidden;
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); animation: xlv-sheet-dim .2s ease-out both; }
+.xlv-sheet { width: 100vw; max-width: none; height: 100%; min-height: 100dvh; margin: 0; border-radius: 0;
+  border: 0; background: rgba(18,24,34,.96); padding: calc(20px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));
+  box-shadow: none; overflow: auto; -webkit-overflow-scrolling: touch;
+  animation: xlv-window-expand .72s cubic-bezier(.2,1.5,.4,1) both; }
+@keyframes xlv-sheet-dim { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .xlv-sheet { animation-duration: .01ms; }
+  .xlv-sheetwrap { animation-duration: .01ms; }
+}
 .xlv-sheettitle { font-size: 17px; font-weight: 700; margin-bottom: 6px; }
 .xlv-catgrid { display: flex; flex-direction: column; gap: 12px; margin: 10px 0 4px; }
 .xlv-catlabel { font-size: 11.5px; color: #6f7a88; margin-bottom: 5px; }
@@ -132,7 +185,7 @@ button { font-family: inherit; }
 .xlv-splashmsg { color: var(--xlv-dim); font-size: 13px; }
 
 /* 页头 / AI */
-.xlv-pagehead { flex: 0 0 auto; display: flex; align-items: baseline; gap: 9px; padding: 20px 16px 6px; flex-wrap: wrap; }
+.xlv-pagehead { flex: 0 0 auto; display: flex; align-items: baseline; gap: 9px; padding: calc(10px + env(safe-area-inset-top)) 16px 4px; flex-wrap: wrap; }
 .xlv-pagehead h2 { margin: 0; font-size: 23px; font-weight: 800; letter-spacing: .5px; }
 .xlv-pagehead span { color: var(--xlv-dim); font-size: 11px; }
 .xlv-hero { padding: 6px 2px 14px; }

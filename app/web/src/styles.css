@@ -52,20 +52,12 @@ button { font-family: inherit; }
 .xlv-veil { position: fixed; inset: 0; z-index: 1;
   background: linear-gradient(180deg, color-mix(in srgb, var(--xlv-bg) 58%, transparent), color-mix(in srgb, var(--xlv-bg) 84%, transparent)); }
 .xlv-pager { position: relative; z-index: 2; display: flex; width: 300vw; height: 100%;
-  transition: transform .26s cubic-bezier(.22,.61,.36,1); will-change: transform; touch-action: pan-y; }
+  transition: transform .28s cubic-bezier(.23,1,.32,1); will-change: transform; touch-action: pan-y; }
 .xlv-view { flex: 0 0 auto; width: 100vw; height: 100%; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
 .xlv-scroll { flex: 1; min-height: 0; overflow-y: auto; overflow-x: clip; overscroll-behavior-x: none; -webkit-overflow-scrolling: touch; touch-action: pan-y; padding: 14px 14px calc(112px + env(safe-area-inset-bottom) + var(--xlv-kb-inset, var(--xlv-ime-inset, 0px)));
   /* 顶部 14px 与 padding-top 等宽：滚出顶部的卡片平滑淡出，不再硬生生截断 */
   -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 14px);
   mask-image: linear-gradient(to bottom, transparent 0, #000 14px); }
-@keyframes xlv-window-expand {
-  0% { clip-path: inset(46% 46% round 28px); opacity: .88; transform: scale(.94); filter: brightness(1.12) blur(1px); }
-  40% { clip-path: inset(0 round 16px); opacity: 1; transform: scale(1.06); filter: brightness(1.05); }
-  62% { clip-path: inset(0 round 0); transform: scale(.97); filter: none; }
-  82% { transform: scale(1.025); }
-  100% { clip-path: inset(0 round 0); opacity: 1; transform: scale(1); filter: none; }
-}
-
 /* 底部 tab（三等分） */
 .xlv-tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 12; display: flex; justify-content: center;
   pointer-events: none; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); }
@@ -155,19 +147,16 @@ button { font-family: inherit; }
 .xlv-submeta { white-space: nowrap; font-size: 10.5px; color: var(--xlv-dim); }
 .xlv-more { display: block; width: 100%; margin: 4px 0 10px; text-align: center; }
 
-/* 首页弹层从中心向四边展开为全屏矩形。 */
+/* 全屏弹层：沿用 iOS 抽屉的曲线与时长（Vaul / Ionic 同款），从底部滑入，不做缩放回弹。 */
 .xlv-sheetwrap { position: fixed; inset: 0; z-index: 40; display: flex; justify-content: center; align-items: stretch;
   padding: 0; background: rgba(3,6,10,.52); overflow: hidden;
-  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); animation: xlv-sheet-dim .2s ease-out both; }
+  animation: xlv-sheet-dim .22s ease-out both; }
 .xlv-sheet { width: 100vw; max-width: none; height: 100%; min-height: 100dvh; margin: 0; border-radius: 0;
   border: 0; background: rgba(18,24,34,.96); padding: calc(20px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));
-  box-shadow: none; overflow: auto; -webkit-overflow-scrolling: touch;
-  animation: xlv-window-expand .72s cubic-bezier(.2,1.5,.4,1) both; }
+  box-shadow: none; overflow: auto; -webkit-overflow-scrolling: touch; will-change: transform;
+  animation: xlv-sheet-up .45s cubic-bezier(.32,.72,0,1) both; }
+@keyframes xlv-sheet-up { from { transform: translateY(100%); } to { transform: translateY(0); } }
 @keyframes xlv-sheet-dim { from { opacity: 0; } to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) {
-  .xlv-sheet { animation-duration: .01ms; }
-  .xlv-sheetwrap { animation-duration: .01ms; }
-}
 .xlv-sheettitle { font-size: 17px; font-weight: 700; margin-bottom: 6px; }
 .xlv-catgrid { display: flex; flex-direction: column; gap: 12px; margin: 10px 0 4px; }
 .xlv-catlabel { font-size: 11.5px; color: #6f7a88; margin-bottom: 5px; }
@@ -178,7 +167,11 @@ button { font-family: inherit; }
 /* toast / splash */
 .xlv-toast { position: fixed; left: 50%; top: 74px; transform: translateX(-50%); z-index: 60; padding: 11px 18px;
   border-radius: 22px; background: #1f6feb; color: #fff; font-size: 13.5px; max-width: 90vw; text-align: center;
-  box-shadow: 0 6px 20px rgba(0,0,0,.5); }
+  box-shadow: 0 6px 20px rgba(0,0,0,.5); animation: xlv-toast-in .22s cubic-bezier(.23,1,.32,1) both; }
+@keyframes xlv-toast-in {
+  from { opacity: 0; transform: translate(-50%, -8px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
 .xlv-toast.err { background: #8b2c2c; }
 .xlv-splash { height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; color: var(--xlv-fg); }
 .xlv-splashmark { font-size: 30px; font-weight: 800; letter-spacing: 4px; }
@@ -241,4 +234,9 @@ button { font-family: inherit; }
 /* 性能取舍：真玻璃只在关键表面；其余用轻量 CSS 玻璃观感 */
 .xlv-card, .xlv-listtile, .xlv-group, .xlv-tile, .xlv-btn, .xlv-chip, .xlv-round, .xlv-search, .xlv-ta {
   box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 6px 18px rgba(0,0,0,.18);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .xlv-sheet, .xlv-sheetwrap, .xlv-toast { animation: none; }
+  .xlv-pager { transition: none; }
 }

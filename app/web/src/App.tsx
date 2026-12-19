@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { GlassTabs, type GlassTabOption } from './components/liquid-glass'
 import { isLoggedIn, readAuth } from './core/auth'
 import { applyTheme, loadTheme, saveTheme, themeFromImage } from './core/theme'
@@ -13,6 +13,7 @@ import type { Filter, Hit, LibraryIndex, LibraryMeta, Theme } from './core/types
 import { AiScreen } from './screens/AiScreen'
 import { HomeScreen } from './screens/HomeScreen'
 import { SettingsScreen, type SettingsView } from './screens/SettingsScreen'
+import { pagerPosition, swipeTarget } from './core/pager'
 import { CategorySheet } from './ui/CategorySheet'
 
 const PAGES = ['settings', 'home', 'ai'] as const
@@ -43,7 +44,7 @@ export default function App() {
   const [theme, setTheme] = useState<Theme>(() => loadTheme())
   const [wallpaper, setWallpaper] = useState('')
   const [dayCounter, setDayCounter] = useState(0)
-  const drag = useRef({ active: false, x: 0, y: 0, axis: '' as '' | 'x' | 'y', w: 1, last: 0 })
+  const drag = useRef<{ x: number; y: number; start: number; width: number; left?: number; last: number } | null>(null)
   const pagerRef = useRef<HTMLDivElement>(null)
   const rafRef = useRef(0)
   const backRef = useRef<() => void>(() => {})
@@ -341,72 +342,64 @@ export default function App() {
     })
   }, [tab, bootState])
 
-  const onTouchStart = (e: React.TouchEvent) => {
-    const el = e.target as HTMLElement
-    if (el && el.closest && el.closest('input,textarea,.xlv-tiles,.xlv-chiprow,.xlv-sheet,.xlv-tabs')) {
-      drag.current.active = false
-      return
-    }
-    drag.current = { active: true, x: e.touches[0].clientX, y: e.touches[0].clientY, axis: '', w: window.innerWidth || 360, last: 0 }
-  }
-  const paintPager = (dx: number) => {
-    const el = pagerRef.current
-    if (!el) return
-    el.style.transition = 'none'
-    el.style.transform = `translateX(calc(${-tabIndex * 100}vw + ${dx}px))`
-  }
   const settlePager = (toIndex: number) => {
     const el = pagerRef.current
     if (!el) return
     el.style.transition = ''
     el.style.transform = `translateX(${-toIndex * 100}vw)`
   }
+  const clearDrag = useCallback(() => {
+    if (rafRef.current) cancelAnimationFrame(rafRef.current)
+    rafRef.current = 0
+    drag.current = null
+  }, [])
+  useLayoutEffect(() => {
+    // 返回键或底栏切页也可能打断拖动。
+    if (pagerRef.current) pagerRef.current.style.transition = ''
+    return clearDrag
+  }, [tabIndex, clearDrag])
+
   const onDisposeDrag = () => {
-    if (rafRef.current) { cancelAnimationFrame(rafRef.current); rafRef.current = 0 }
-    drag.current.active = false
-    settlePager(tabIndex)
+    const moved = drag.current?.left !== undefined
+    clearDrag()
+    if (moved) settlePager(tabIndex)
+  }
+  const onTouchStart = (e: React.TouchEvent) => {
+    if (drag.current) onDisposeDrag()
+    if (e.touches.length !== 1 || (e.target as Element).closest('input,textarea,.xlv-tiles,.xlv-chiprow,.xlv-sheet,.xlv-tabs')) return
+    const { clientX: x, clientY: y } = e.touches[0]
+    drag.current = { x, y, start: e.timeStamp, width: window.innerWidth || 360, last: 0 }
   }
   const onTouchMove = (e: React.TouchEvent) => {
     const d = drag.current
-    if (!d.active) return
+    if (!d) return
+    if (e.touches.length !== 1) return onDisposeDrag()
     const dx = e.touches[0].clientX - d.x
-    const dy = e.touches[0].clientY - d.y
-    if (!d.axis) {
-      if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy) * 1.1) {
-        d.axis = 'x'
-      } else if (Math.abs(dy) > 8) {
-        d.axis = 'y'
-        d.active = false
+    const el = e.currentTarget as HTMLDivElement
+    if (d.left === undefined) {
+      const dy = Math.abs(e.touches[0].clientY - d.y)
+      if (Math.abs(dx) <= 8 || Math.abs(dx) <= dy * 1.1) {
+        if (dy > 8) clearDrag()
+        return
       }
-      return
+      // 仅在锁定横向时读取一次实际位置，首帧就跟手。
+      d.left = el.getBoundingClientRect().left
     }
-    if (d.axis === 'x') {
-      let x = dx
-      if ((tabIndex === 0 && x > 0) || (tabIndex === PAGES.length - 1 && x < 0)) x *= 0.25
-      d.last = x
-      // 直接写 DOM，不走 React state，避免每帧重渲染整个三页树
-      if (!rafRef.current) {
-        rafRef.current = requestAnimationFrame(() => {
-          rafRef.current = 0
-          paintPager(drag.current.last)
-        })
-      }
+    d.last = pagerPosition(d.left, dx, d.width, PAGES.length)
+    if (!rafRef.current) {
+      rafRef.current = requestAnimationFrame(() => {
+        rafRef.current = 0
+        el.style.transition = 'none'
+        el.style.transform = `translateX(${d.last}px)`
+      })
     }
   }
   const onTouchEnd = (e: React.TouchEvent) => {
     const d = drag.current
-    if (rafRef.current) { cancelAnimationFrame(rafRef.current); rafRef.current = 0 }
-    if (!d.active || d.axis !== 'x') {
-      d.active = false
-      settlePager(tabIndex)
-      return
-    }
-    d.active = false
+    clearDrag()
+    if (d?.left === undefined) return
     const dx = e.changedTouches[0].clientX - d.x
-    let n = tabIndex
-    if (dx < -d.w * 0.2) n = tabIndex + 1
-    else if (dx > d.w * 0.2) n = tabIndex - 1
-    n = Math.max(0, Math.min(PAGES.length - 1, n))
+    const n = swipeTarget(tabIndex, dx, d.width, e.timeStamp - d.start, PAGES.length)
     settlePager(n)
     if (n !== tabIndex) goTab(PAGES[n])
   }

@@ -66,34 +66,18 @@ function HomeScreenInner(p: HomeProps) {
     const left = Math.max(0, from.left - box.left)
     const right = Math.max(0, box.right - from.right)
     const bottom = Math.max(0, box.bottom - from.bottom)
-    // 从卡片矩形向四周展开成矩形铺满屏幕，带弹簧式过冲/回弹（Q弹）与轻微玻璃高光
+    // Material 容器展开思路：首帧裁剪矩形精确贴合被点卡片，强 ease-out 展开铺满屏幕，
+    // 不做缩放回弹；不用整屏滤镜，减少重绘。
     const anim = el.animate(
       [
         {
-          clipPath: `inset(${top}px ${right}px ${bottom}px ${left}px round 28px)`,
-          opacity: 0.88, transform: 'scale(.94)',
-          filter: 'brightness(1.12) blur(1px)',
+          clipPath: `inset(${top}px ${right}px ${bottom}px ${left}px round 18px)`,
         },
         {
-          offset: 0.4,
-          clipPath: 'inset(0px 0px 0px 0px round 16px)',
-          opacity: 1, transform: 'scale(1.06)',
-          filter: 'brightness(1.05) blur(0px)',
-        },
-        {
-          offset: 0.62,
           clipPath: 'inset(0px 0px 0px 0px round 0px)',
-          transform: 'scale(.97)',
-        },
-        { offset: 0.82, transform: 'scale(1.025)' },
-        {
-          offset: 1,
-          clipPath: 'inset(0px 0px 0px 0px round 0px)',
-          opacity: 1, transform: 'scale(1)',
-          filter: 'none',
         },
       ],
-      { duration: 720, easing: 'cubic-bezier(.2,1.5,.4,1)' },
+      { duration: 280, easing: 'cubic-bezier(.23,1,.32,1)' },
     )
     return () => { anim.cancel() }
   }, [list])

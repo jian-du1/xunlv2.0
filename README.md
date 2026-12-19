@@ -8,16 +8,17 @@
 
 | 版本 | 适合谁 | 安装方式 |
 | --- | --- | --- |
-| [稳定版 2.3.16](https://github.com/jian-du1/xunlv2.0/releases/download/v2.3.16/xunlv-2.3.16.apk) | 日常使用 | 包名 `app.dsh.xunlv`，支持覆盖安装同签名旧版 |
-| [预览版 2.3.17-preview.1](https://github.com/jian-du1/xunlv2.0/releases/tag/v2.3.17-preview.1) | 体验新版搜索 | 包名 `app.dsh.xunlv.preview`，桌面名称为「寻律预览版」 |
+| [稳定版 2.3.17](https://github.com/jian-du1/xunlv2.0/releases/download/v2.3.17/xunlv-2.3.17.apk) | 日常使用 | 包名 `app.dsh.xunlv`，支持覆盖安装同签名旧版 |
+| [预览版 2.3.17-preview.1](https://github.com/jian-du1/xunlv2.0/releases/tag/v2.3.17-preview.1) | 独立安装，保留预览版数据 | 包名 `app.dsh.xunlv.preview`，桌面名称为「寻律预览版」 |
 
 **无需卸载稳定版。** 两个版本可以同时安装。预览版使用独立签名和应用数据，首次使用需要重新登录、添加外部音源库和设置偏好。两个版本使用相同的内置曲库索引。
 
 - 系统要求为 Android 7.0 及以上，建议使用 Android 11 及以上。
 - 在 [发行版页面](https://github.com/jian-du1/xunlv2.0/releases) 展开 Assets，下载以 `.apk` 结尾的文件。
 
-## 预览版有哪些变化？
+## 2.3.17 有哪些变化？
 
+- **动画优化**。首页卡片从原位置展开，分类面板从底部滑入。横滑时可以快速切页，也可以在过渡中重新拖动。开启系统减少动画偏好后会跳过这些过渡。
 - **分类搜索更准确**。先按分类筛选，再返回排名靠前的 80 个文件。即使同名歌曲很多，符合条件的版本也不容易被其他格式挤掉。
 - **可直接搜整轨中的曲名**。即使专辑文件名不含歌名，也能找到索引中收录的曲目。筛选时按所属整轨文件的分类判断。
 - **减少拼音搜索的重复计算**。同一目录中的歌曲共用路径和拼音缓存，搜索时也会复用已预热的文件名。
@@ -96,7 +97,7 @@ app/
     src/ui/                  Glass / ResultCard / CategorySheet / settings-popover.css
     src/App.tsx              三页 pager、状态、返回键、IME 避让
     src/styles.css           应用样式（xlv-* 类名）+ Tailwind 工具层入口
-    src/core/__tests__/      搜索 / 数据 / 链接解析单元测试（14 项）
+    src/core/__tests__/      搜索 / 数据 / 链接解析 / 横滑手势单元测试（18 项）
     tools/crawl-smoke.mjs    爬取分页与并发冒烟脚本
 tools/                       爬虫 / 建库 / 分类 / 曲目解析 / CLI
 ```
@@ -112,7 +113,7 @@ tools/                       爬虫 / 建库 / 分类 / 曲目解析 / CLI
 cd app/web
 pnpm install
 pnpm typecheck              # tsc --noEmit（TypeScript 5.9）
-pnpm test                   # Vitest：14 项核心逻辑测试
+pnpm test                   # Vitest：18 项核心逻辑测试
 pnpm build                  # TypeScript 检查 + Vite 单文件构建 → app/assets/index.html
 cd ..
 python3 build_index.py      # 可选：手动从 tools/music.db 生成 data.json
@@ -140,7 +141,7 @@ SDK_DIR=/path/to/sdk JAVA_DIR=/path/to/jdk/bin python3 build_apk.py
 python3 build_preview.py /path/to/xunlv-2.3.16.apk /path/to/apksig.jar /path/to/preview.p12
 ```
 
-脚本校验稳定版 APK 的 SHA-256 后，复用其中的 DEX、图标和内置索引，重建预览版清单与资源表，签名并验证。输出位于 `app/build/preview/`。该流程不会编译原生 Java 改动，修改原生功能时需使用完整构建流程。
+脚本校验 2.3.16 稳定版 APK 的 SHA-256 后，复用其中的 DEX、图标和内置索引，重建预览版清单与资源表，签名并验证。输出位于 `app/build/preview/`。该流程不会编译原生 Java 改动，修改原生功能时需使用完整构建流程。
 
 ## 数据与隐私
 
@@ -156,7 +157,13 @@ python3 build_preview.py /path/to/xunlv-2.3.16.apk /path/to/apksig.jar /path/to/
   的状态切换与标签动画）
 - Android 11+ 使用 `ADJUST_NOTHING` 实现键盘覆盖布局；Android 7–10 回退 `ADJUST_PAN`，
   极端情况下底部 tab 可能被整体平移
-- 暂未覆盖全部真机端到端自动化测试；APK 构建、类型检查、14 项单测与爬取冒烟均通过
+- 暂未覆盖全部真机端到端自动化测试；APK 构建、类型检查、18 项单测与爬取冒烟均通过
+
+## 更新记录（2.3.17）
+
+- 首页卡片展开和横滑切页用时 280 毫秒，分类面板从底部滑入用时 450 毫秒。去掉反复回弹和大面积动态滤镜，支持系统减少动画偏好。
+- 搜索先按分类筛选，再取排名靠前的 80 条结果。支持搜索整轨专辑内的曲目，并复用拼音缓存。
+- 新增横滑手势单元测试
 
 ## 更新记录（2.3.16）
 

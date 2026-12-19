@@ -2,7 +2,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { GlassTabs, type GlassTabOption } from './components/liquid-glass'
 import { isLoggedIn, readAuth } from './core/auth'
 import { applyTheme, loadTheme, saveTheme, themeFromImage } from './core/theme'
-import { browse, CAT_NAMES, emptyFilter, filterActive, filterHits } from './core/data'
+import { browse, CAT_NAMES, emptyFilter, filterActive } from './core/data'
 import { startDownload } from './core/download'
 import { bumpDaily, dailyCounter, dailyPicks, playlists as buildPlaylists } from './core/home'
 import { BUILTIN_ID, listLibraries, loadBuiltinIndex, loadExternalLibrary } from './core/library'
@@ -208,9 +208,7 @@ export default function App() {
       }
       return
     }
-    let hits = search(ix, q)
-    if (filterActive(f)) hits = filterHits(ix, hits, f)
-    setResults(hits)
+    setResults(search(ix, q, f))
     setResultsTitle('搜索「' + q.trim() + '」')
   }, [])
 

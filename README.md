@@ -2,20 +2,25 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 
-寻律 XunLv 2.0 是一个面向 **139 云盘分享音源** 的 Android 音乐检索、曲库浏览与下载工具。
-项目采用 **React 19 + TypeScript + Vite** 单文件前端，配合不依赖 Gradle 的精简 Android
-WebView 壳（虚拟 `https://xunlv.local/` 源 + JS 桥），并使用
-[Glass-UI](https://github.com/jian-du1/Glass-UI)（MIT）的 WebGL2 液态玻璃组件提供交互与视觉。
-
-> 当前最新版本：**2.3.16**（versionCode 79）
-> 安装包：[xunlv-2.3.16.apk](https://github.com/jian-du1/xunlv2.0/releases/download/v2.3.16/xunlv-2.3.16.apk)
+寻律是一款 Android 音乐检索与下载工具，支持浏览 **139 云盘分享音源**。输入歌名、歌手、拼音或首字母即可搜索，也可以按音质、格式、地区和内容类型组合筛选。找到整轨专辑后，还能查看其中的曲目。
 
 ## 下载安装
 
-- 到 [Releases](https://github.com/jian-du1/xunlv2.0/releases) 页面下载最新的 `xunlv-*.apk`
-- 可直接覆盖安装旧版 2.x / 1.x（包名 `app.dsh.xunlv`，签名一致）
-- 系统要求：Android 7.0+（minSdk 24），建议 Android 11+（用于完整的键盘/全面屏体验）
-- 内置索引需要 `tools/music.db` 生成；APK 中已包含构建时的内置索引
+| 版本 | 适合谁 | 安装方式 |
+| --- | --- | --- |
+| [稳定版 2.3.16](https://github.com/jian-du1/xunlv2.0/releases/download/v2.3.16/xunlv-2.3.16.apk) | 日常使用 | 包名 `app.dsh.xunlv`，支持覆盖安装同签名旧版 |
+| [预览版 2.3.17-preview.1](https://github.com/jian-du1/xunlv2.0/releases/tag/v2.3.17-preview.1) | 体验新版搜索 | 包名 `app.dsh.xunlv.preview`，桌面名称为「寻律预览版」 |
+
+**无需卸载稳定版。** 两个版本可以同时安装。预览版使用独立签名和应用数据，首次使用需要重新登录、添加外部音源库和设置偏好。两个版本使用相同的内置曲库索引。
+
+- 系统要求为 Android 7.0 及以上，建议使用 Android 11 及以上。
+- 在 [发行版页面](https://github.com/jian-du1/xunlv2.0/releases) 展开 Assets，下载以 `.apk` 结尾的文件。
+
+## 预览版有哪些变化？
+
+- **分类搜索更准确**。先按分类筛选，再返回排名靠前的 80 个文件。即使同名歌曲很多，符合条件的版本也不容易被其他格式挤掉。
+- **可直接搜整轨中的曲名**。即使专辑文件名不含歌名，也能找到索引中收录的曲目。筛选时按所属整轨文件的分类判断。
+- **减少拼音搜索的重复计算**。同一目录中的歌曲共用路径和拼音缓存，搜索时也会复用已预热的文件名。
 
 ## 主要功能
 
@@ -91,21 +96,23 @@ app/
     src/ui/                  Glass / ResultCard / CategorySheet / settings-popover.css
     src/App.tsx              三页 pager、状态、返回键、IME 避让
     src/styles.css           应用样式（xlv-* 类名）+ Tailwind 工具层入口
-    src/core/__tests__/      搜索 / 数据 / 链接解析单元测试（12 项）
+    src/core/__tests__/      搜索 / 数据 / 链接解析单元测试（14 项）
     tools/crawl-smoke.mjs    爬取分页与并发冒烟脚本
 tools/                       爬虫 / 建库 / 分类 / 曲目解析 / CLI
 ```
 
 ## 构建与开发
 
-需要 Node/pnpm、Python 3、JDK 17 与 Android SDK 精简件
+前端使用 React 19、TypeScript 和 Vite，构建为单文件页面，由 Android WebView 加载。
+
+完整构建需要 Node/pnpm、Python 3、JDK 17 与 Android SDK 精简件
 （`android.jar` / `r8.jar` / `apksig.jar` / `zipalign`）。
 
 ```bash
 cd app/web
 pnpm install
 pnpm typecheck              # tsc --noEmit（TypeScript 5.9）
-pnpm test                   # Vitest：12 项核心逻辑测试
+pnpm test                   # Vitest：14 项核心逻辑测试
 pnpm build                  # TypeScript 检查 + Vite 单文件构建 → app/assets/index.html
 cd ..
 python3 build_index.py      # 可选：手动从 tools/music.db 生成 data.json
@@ -117,13 +124,23 @@ SDK_DIR=/path/to/sdk JAVA_DIR=/path/to/jdk/bin python3 build_apk.py
    `data.json` 新，更新则先重新生成索引；
 2. 执行前端构建与类型检查；
 3. 编译 Android Java 源码（`javac --release 8`）并用 D8 转 dex；
-4. 打包、zipalign、签名（v1+v2），并复制到 `/sdcard/Download/DSH-Go/`（若存在）。
+4. 打包、zipalign、签名（v1/v2/v3），并复制到 `/sdcard/Download/DSH-Go/`（若存在）。
 
 环境变量：`SDK_DIR`、`JAVA_DIR`、`XLV_DB`、`XLV_EXCLUDE`。
 
 索引 `app/web/public/data.json` **不提交到 git**（`.gitignore` 已忽略），由
 `app/build_index.py` 从本地 `tools/music.db` 生成；构建脚本会在索引源更新时自动重建。
 重建索引需要本地有 `tools/music.db` 及 `pypinyin`（生成拼音表）。
+
+### 单独构建预览版
+
+本次仅更新前端。完成 `pnpm build` 后，在 `app/` 目录运行以下命令。需要 JDK、Python 3、Google 的 `apksig`（本次使用 8.7.3）以及独立的 PKCS12 签名文件（别名 `preview`）。通过环境变量 `XLV_SIGN_PASSWORD` 提供密码，请勿提交密钥或密码。
+
+```bash
+python3 build_preview.py /path/to/xunlv-2.3.16.apk /path/to/apksig.jar /path/to/preview.p12
+```
+
+脚本校验稳定版 APK 的 SHA-256 后，复用其中的 DEX、图标和内置索引，重建预览版清单与资源表，签名并验证。输出位于 `app/build/preview/`。该流程不会编译原生 Java 改动，修改原生功能时需使用完整构建流程。
 
 ## 数据与隐私
 
@@ -139,7 +156,7 @@ SDK_DIR=/path/to/sdk JAVA_DIR=/path/to/jdk/bin python3 build_apk.py
   的状态切换与标签动画）
 - Android 11+ 使用 `ADJUST_NOTHING` 实现键盘覆盖布局；Android 7–10 回退 `ADJUST_PAN`，
   极端情况下底部 tab 可能被整体平移
-- 暂未覆盖全部真机端到端自动化测试；APK 构建、类型检查、12 项单测与爬取冒烟均通过
+- 暂未覆盖全部真机端到端自动化测试；APK 构建、类型检查、14 项单测与爬取冒烟均通过
 
 ## 更新记录（2.3.16）
 

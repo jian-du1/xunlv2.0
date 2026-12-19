@@ -24,7 +24,7 @@ def run(cmd, **kw):
     return p.stdout
 
 
-def manifest(path):
+def manifest(path, package=PKG, label=LABEL, code=VCODE, version=VNAME):
     sys.path.insert(0, HERE)
     import axml
     x = axml.Axml()
@@ -38,8 +38,8 @@ def manifest(path):
     def end(n): return x.end_element(None, n)
 
     ch = [x.start_ns('android', A)]
-    ch.append(start('manifest', [(None, 'package', PKG),
-                                 (A, 'versionCode', VCODE), (A, 'versionName', VNAME)]))
+    ch.append(start('manifest', [(None, 'package', package),
+                                 (A, 'versionCode', code), (A, 'versionName', version)]))
     ch.append(start('uses-sdk', [(A, 'minSdkVersion', MIN_SDK), (A, 'targetSdkVersion', TARGET_SDK)]))
     ch.append(end('uses-sdk'))
     ch.append(start('uses-permission', [(A, 'name', 'android.permission.INTERNET')]))
@@ -47,12 +47,12 @@ def manifest(path):
     # Android 13+ 下载完成通知需要；低版本自动忽略
     ch.append(start('uses-permission', [(A, 'name', 'android.permission.POST_NOTIFICATIONS')]))
     ch.append(end('uses-permission'))
-    ch.append(start('application', [(A, 'label', LABEL), (A, 'icon', ('ref', 0x7F010000)),
+    ch.append(start('application', [(A, 'label', label), (A, 'icon', ('ref', 0x7F010000)),
                                     (A, 'allowBackup', 'true'),
                                     (A, 'hardwareAccelerated', 'true')]))
     # configChanges: orientation|screenSize|screenLayout|keyboardHidden|uiMode|smallestScreenSize
     # 旋转/分屏/深色切换时不重建 Activity，避免 WebView 重载
-    ch.append(start('activity', [(A, 'name', '.MainActivity'), (A, 'exported', True),
+    ch.append(start('activity', [(A, 'name', PKG + '.MainActivity'), (A, 'exported', True),
                                  (A, 'configChanges', 0xFA0),
                                  ]))
     ch.append(start('intent-filter'))
@@ -61,7 +61,7 @@ def manifest(path):
     ch.append(start('category', [(A, 'name', 'android.intent.category.LAUNCHER')]))
     ch.append(end('category'))
     ch += [end('intent-filter'), end('activity')]
-    ch.append(start('activity', [(A, 'name', '.LoginActivity'), (A, 'exported', 'false')]))
+    ch.append(start('activity', [(A, 'name', PKG + '.LoginActivity'), (A, 'exported', 'false')]))
     ch.append(end('activity'))
     ch += [end('application'), end('manifest')]
     ch.append(x.end_ns('android', A))

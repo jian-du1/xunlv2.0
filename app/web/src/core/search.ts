@@ -1,9 +1,11 @@
 /* 寻律 2.0 — 检索引擎：繁简归一、拼音全拼/首字母、路径匹配、目录与曲目 */
-import type { Hit, LibraryIndex } from './types'
+import { filterActive, passesFilter } from './data'
+import type { Filter, Hit, LibraryIndex } from './types'
 
 interface Cache {
   name: string[]
   path: string[]
+  tracks: string[]
   baseBuilt: number
   pyName: string[] | null
   pyIni: string[] | null
@@ -31,7 +33,7 @@ function cacheOf(index: LibraryIndex): Cache {
   let c = caches.get(index)
   if (!c) {
     c = {
-      name: [], path: [], baseBuilt: 0,
+      name: [], path: [], tracks: [], baseBuilt: 0,
       pyName: null, pyIni: null, pyPath: null, pyPathIni: null, pyBuilt: 0,
     }
     caches.set(index, c)
@@ -42,25 +44,26 @@ function cacheOf(index: LibraryIndex): Cache {
 function resetIfStale(index: LibraryIndex, c: Cache): void {
   if (c.name.length !== index.files.length || c.baseBuilt > index.files.length) {
     c.name = new Array(index.files.length)
-    c.path = new Array(index.files.length)
+    c.path = []
     c.baseBuilt = 0
   }
   if (!c.pyName || c.pyName.length !== index.files.length || c.pyBuilt > index.files.length) {
     c.pyName = new Array(index.files.length)
     c.pyIni = new Array(index.files.length)
-    c.pyPath = new Array(index.files.length)
-    c.pyPathIni = new Array(index.files.length)
+    c.pyPath = []
+    c.pyPathIni = []
     c.pyBuilt = 0
   }
 }
 
-function buildBase(index: LibraryIndex, c: Cache): void {
+function buildBase(index: LibraryIndex, c: Cache, end: number): void {
   resetIfStale(index, c)
-  for (let i = c.baseBuilt; i < index.files.length; i++) {
+  for (let i = c.baseBuilt; i < end; i++) {
     c.name[i] = compact(fold(index, index.files[i][0]))
-    c.path[i] = compact(fold(index, index.dirPath[index.files[i][1]] || ''))
+    const dir = index.files[i][1]
+    c.path[dir] ??= compact(fold(index, index.dirPath[dir] || ''))
   }
-  c.baseBuilt = index.files.length
+  c.baseBuilt = end
 }
 
 function toPinyin(index: LibraryIndex, text: string, initialsOnly: boolean): string {
@@ -73,22 +76,16 @@ function toPinyin(index: LibraryIndex, text: string, initialsOnly: boolean): str
   return out
 }
 
-function buildPinyin(index: LibraryIndex, c: Cache): void {
-  resetIfStale(index, c)
-  if (c.pyBuilt >= index.files.length) return
-  const pyName = c.pyName!
-  const pyIni = c.pyIni!
-  const pyPath = c.pyPath!
-  const pyPathIni = c.pyPathIni!
-  for (let i = c.pyBuilt; i < index.files.length; i++) {
-    const name = compact(fold(index, index.files[i][0]))
-    const path = compact(fold(index, index.dirPath[index.files[i][1]] || ''))
-    pyName[i] = toPinyin(index, name, false)
-    pyIni[i] = toPinyin(index, name, true)
-    pyPath[i] = toPinyin(index, path, false)
-    pyPathIni[i] = toPinyin(index, path, true)
+function buildPinyin(index: LibraryIndex, c: Cache, end: number): void {
+  // 同一目录中的文件共享路径及其拼音。调用前已构建对应的基础缓存。
+  for (let i = c.pyBuilt; i < end; i++) {
+    const dir = index.files[i][1]
+    c.pyName![i] = toPinyin(index, c.name[i], false)
+    c.pyIni![i] = toPinyin(index, c.name[i], true)
+    c.pyPath![dir] ??= toPinyin(index, c.path[dir], false)
+    c.pyPathIni![dir] ??= toPinyin(index, c.path[dir], true)
   }
-  c.pyBuilt = index.files.length
+  c.pyBuilt = end
 }
 
 const WARM_CHUNK = 3000
@@ -112,25 +109,12 @@ export function warmSearch(index: LibraryIndex): () => void {
     resetIfStale(index, c)
     if (c.baseBuilt < total) {
       const end = Math.min(total, c.baseBuilt + WARM_CHUNK)
-      for (let i = c.baseBuilt; i < end; i++) {
-        c.name[i] = compact(fold(index, index.files[i][0]))
-        c.path[i] = compact(fold(index, index.dirPath[index.files[i][1]] || ''))
-      }
-      c.baseBuilt = end
+      buildBase(index, c, end)
       if (end < total) { scheduleIdle(tick); return }
     }
     if (c.pyBuilt < total) {
       const end = Math.min(total, c.pyBuilt + WARM_CHUNK)
-      const pyName = c.pyName!, pyIni = c.pyIni!, pyPath = c.pyPath!, pyPathIni = c.pyPathIni!
-      for (let i = c.pyBuilt; i < end; i++) {
-        const name = c.name[i]
-        const path = c.path[i]
-        pyName[i] = toPinyin(index, name, false)
-        pyIni[i] = toPinyin(index, name, true)
-        pyPath[i] = toPinyin(index, path, false)
-        pyPathIni[i] = toPinyin(index, path, true)
-      }
-      c.pyBuilt = end
+      buildPinyin(index, c, end)
       if (end < total) scheduleIdle(tick)
     }
   }
@@ -145,22 +129,26 @@ function fieldScore(field: string, token: string): number {
   return field.includes(token) ? 9 : 0
 }
 
-export function search(index: LibraryIndex, query: string): Hit[] {
+export function search(index: LibraryIndex, query: string, filter?: Filter): Hit[] {
   const tokens = query.trim().split(/\s+/).map(t => compact(fold(index, t))).filter(Boolean)
   if (!tokens.length) return []
   const c = cacheOf(index)
-  buildBase(index, c)
+  const active = filter && filterActive(filter) ? filter : null
+  buildBase(index, c, index.files.length)
   const ascii = tokens.some(t => /^[a-z0-9]+$/.test(t))
-  if (ascii) buildPinyin(index, c)
+  if (ascii) buildPinyin(index, c, index.files.length)
   const phrase = compact(fold(index, query))
 
   const scored: [number, number][] = []
   for (let i = 0; i < index.files.length; i++) {
-    const name = c.name[i], path = c.path[i]
+    const file = index.files[i]
+    if (active && !passesFilter(file[5], active)) continue
+    const dir = file[1]
+    const name = c.name[i], path = c.path[dir]
     const pn = ascii ? c.pyName![i] : ''
     const pi = ascii ? c.pyIni![i] : ''
-    const pp = ascii ? c.pyPath![i] : ''
-    const ppi = ascii ? c.pyPathIni![i] : ''
+    const pp = ascii ? c.pyPath![dir] : ''
+    const ppi = ascii ? c.pyPathIni![dir] : ''
     let total = 0, nameHits = 0
     let ok = true
     for (const t of tokens) {
@@ -181,11 +169,21 @@ export function search(index: LibraryIndex, query: string): Hit[] {
   scored.sort((a, b) => b[0] - a[0] || a[1] - b[1])
   const hits: Hit[] = scored.slice(0, 80).map(x => ({ kind: 'file', index: x[1] }))
 
-  if (!hits.length) {
+  const tracks: Hit[] = []
+  for (let i = 0; i < index.tracks.length && tracks.length < 12; i++) {
+    const [title, source] = index.tracks[i]
+    const file = index.files[source]
+    if (!file || (active && !passesFilter(file[5], active))) continue
+    const name = c.tracks[i] ??= compact(fold(index, title))
+    if (tokens.every(t => name.includes(t))) tracks.push({ kind: 'track', index: i })
+  }
+  if (tracks.length) hits.splice(Math.min(6, hits.length), 0, ...tracks)
+
+  if (!scored.length) {
     const dirs: [number, number][] = []
     for (let i = 0; i < index.dirs.length; i++) {
       const dn = compact(fold(index, index.dirs[i][0]))
-      const dp = compact(fold(index, index.dirPath[i]))
+      const dp = c.path[i] ??= compact(fold(index, index.dirPath[i]))
       let score = 0
       for (const t of tokens) {
         if (dn.includes(t)) score += 2
@@ -195,15 +193,8 @@ export function search(index: LibraryIndex, query: string): Hit[] {
       if (score) dirs.push([score, i])
     }
     dirs.sort((a, b) => b[0] - a[0])
-    return dirs.slice(0, 60).map(x => ({ kind: 'dir' as const, index: x[1] }))
+    return hits.concat(dirs.slice(0, 60).map(x => ({ kind: 'dir' as const, index: x[1] })))
   }
-
-  const tracks: Hit[] = []
-  for (let i = 0; i < index.tracks.length && tracks.length < 12; i++) {
-    const name = compact(fold(index, index.tracks[i][0]))
-    if (tokens.every(t => name.includes(t))) tracks.push({ kind: 'track', index: i })
-  }
-  if (tracks.length) hits.splice(Math.min(6, hits.length), 0, ...tracks)
 
   let added = 0
   for (let i = 0; i < index.dirs.length && added < 8; i++) {

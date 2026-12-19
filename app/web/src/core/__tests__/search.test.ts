@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildIndex, clearIndexCache } from '../data'
+import { buildIndex, clearIndexCache, emptyFilter } from '../data'
 import { search, warmSearch } from '../search'
 import type { RawIndex } from '../types'
 
@@ -25,6 +25,24 @@ function sample(): RawIndex {
 }
 
 describe('search', () => {
+  it('finds tracks even when no filename matches and respects the source category', () => {
+    const raw = sample()
+    raw.tracks = [['獨奏', 0, 1, 120]]
+    raw.files[0][5] = 2 << 10
+    const ix = buildIndex(raw)
+    expect(search(ix, '獨奏')).toEqual([{ kind: 'track', index: 0 }])
+    expect(search(ix, '獨奏', { ...emptyFilter(), fmt: [1] })).toEqual([])
+  })
+
+  it('filters before limiting ranked files', () => {
+    const raw = sample()
+    raw.files = Array.from({ length: 81 }, (_, i) =>
+      ['Live.flac', 0, 100, 'flac', String(i), (i === 80 ? 1 : 3) << 10])
+    const ix = buildIndex(raw)
+    expect(search(ix, 'Live')).toHaveLength(80)
+    expect(search(ix, 'Live', { ...emptyFilter(), fmt: [1] })).toEqual([{ kind: 'file', index: 80 }])
+  })
+
   it('matches Chinese by pinyin full and initials', () => {
     const ix = buildIndex(sample())
     expect(search(ix, 'qingtian').some(h => h.kind === 'file' && h.index === 0)).toBe(true)
